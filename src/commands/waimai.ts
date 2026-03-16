@@ -17,6 +17,7 @@ export function buildWaimaiCommand(): Command {
   waimai.addCommand(buildAddressCommand());
   waimai.addCommand(buildSearchCommand());
   waimai.addCommand(buildDetailCommand());
+  waimai.addCommand(buildCompareCommand());
   return waimai;
 }
 
@@ -180,6 +181,64 @@ function buildDetailCommand(): Command<any, any, any> {
             'Distance (m)': restaurant.distance?.toString() ?? '-',
           };
           process.stdout.write(renderKeyValue(display) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCompareCommand(): Command<any, any, any> {
+  return new Command('compare')
+    .argument('<ids...>', 'Restaurant IDs to compare (2-5)')
+    .description('Compare restaurants side-by-side')
+    .action(async (ids: string[], _opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        if (ids.length < 2) {
+          formatError('Compare requires at least 2 restaurant IDs.', { json: globalOpts.json });
+          return;
+        }
+        if (ids.length > 5) {
+          formatError('Compare supports at most 5 restaurants. Received: ' + ids.length, { json: globalOpts.json });
+          return;
+        }
+
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+
+        const results = await Promise.allSettled(
+          ids.map(id => getRestaurantDetail(client, id))
+        );
+
+        if (globalOpts.json) {
+          const data = results.map(r =>
+            r.status === 'fulfilled' ? r.value : null
+          );
+          format(data, { json: true });
+        } else {
+          // Side-by-side table: first column is metric, subsequent columns are restaurants
+          const headers = ['', ...results.map((r, i) =>
+            r.status === 'fulfilled' ? r.value.name : `[not found: ${ids[i]}]`
+          )];
+          const metrics = ['Rating', 'Delivery Fee', 'Min Order', 'ETA (min)', 'Distance (m)'];
+          const rows = metrics.map(metric => {
+            const cells = results.map(r => {
+              if (r.status !== 'fulfilled') return '-';
+              const rest = r.value;
+              switch (metric) {
+                case 'Rating': return rest.rating?.toFixed(1) ?? '-';
+                case 'Delivery Fee': return rest.deliveryFee != null ? `¥${rest.deliveryFee}` : '-';
+                case 'Min Order': return rest.minOrderAmount != null ? `¥${rest.minOrderAmount}` : '-';
+                case 'ETA (min)': return rest.deliveryTime?.toString() ?? '-';
+                case 'Distance (m)': return rest.distance?.toString() ?? '-';
+                default: return '-';
+              }
+            });
+            return [metric, ...cells];
+          });
+          process.stdout.write(renderTable(headers, rows) + '\n');
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
