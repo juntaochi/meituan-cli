@@ -63,7 +63,7 @@ Plans:
   2. User can add a menu item to the cart with a specified quantity and immediately see the updated cart
   3. User can view the current cart showing all items, subtotal, delivery fee, and total
   4. User can remove individual items from the cart or clear the entire cart
-**Plans:** 3 plans
+**Plans:** 2/3 plans executed
 
 Plans:
 - [ ] 03-01-PLAN.md — Shared contracts (Zod schemas, endpoints) + menu service with TDD (CART-01)
@@ -98,6 +98,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
 | 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
-| 3. Menu and Cart | 0/3 | In progress | - |
+| 3. Menu and Cart | 2/3 | In Progress|  |
 | 4. Ordering and Tracking | 0/TBD | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |

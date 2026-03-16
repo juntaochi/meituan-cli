@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-03-16T22:50:41.571Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-03-16T22:53:25.821Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
   completed_phases: 2
   total_plans: 10
-  completed_plans: 8
+  completed_plans: 9
   percent: 0
 ---
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-restaurant-discovery P03 | 3min | 2 tasks | 3 files |
 | Phase 02-restaurant-discovery P04 | 8min | 2 tasks | 2 files |
 | Phase 03-menu-and-cart P01 | 2min | 2 tasks | 4 files |
+| Phase 03-menu-and-cart P02 | 2min | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,8 @@ Recent decisions affecting current work:
 - [Phase 02-restaurant-discovery]: Promise.allSettled for compare: partial failures show [not found: id] in table, null in JSON
 - [Phase 03-menu-and-cart]: Cart schemas (CartItemSchema, CartSummarySchema, CartResponseSchema) placed in 03-01 to avoid file ownership conflicts — Plan 02 focuses purely on cart.ts logic
 - [Phase 03-menu-and-cart]: menuDetail endpoint path 'waimai/shop/foods' is LOW confidence placeholder — one-line replacement once live traffic interception confirms real path
+- [Phase 03-menu-and-cart]: POST service functions use client.post(endpoint, { json: body }).json() — first mutable service pattern in codebase
+- [Phase 03-menu-and-cart]: getCart and clearCart return empty CartSummary fallback when data absent; addToCart/removeFromCart throw since missing data indicates API error
 
 ### Pending Todos
 
@@ -101,6 +104,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T22:50:41.570Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-03-16T22:53:25.819Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

@@ -31,10 +31,10 @@
 
 ### Menu & Cart
 
-- [ ] **CART-01**: User can browse a restaurant's full menu (items, prices, categories)
-- [ ] **CART-02**: User can add items to cart with quantity
-- [ ] **CART-03**: User can view current cart (items, subtotal, delivery fee, total)
-- [ ] **CART-04**: User can remove items from cart or clear entire cart
+- [x] **CART-01**: User can browse a restaurant's full menu (items, prices, categories)
+- [x] **CART-02**: User can add items to cart with quantity
+- [x] **CART-03**: User can view current cart (items, subtotal, delivery fee, total)
+- [x] **CART-04**: User can remove items from cart or clear entire cart
 
 ### Ordering & Tracking
 
@@ -88,10 +88,10 @@
 | DISC-04 | Phase 2 | Complete |
 | DISC-05 | Phase 2 | Complete |
 | DISC-06 | Phase 2 | Complete |
-| CART-01 | Phase 3 | Pending |
-| CART-02 | Phase 3 | Pending |
-| CART-03 | Phase 3 | Pending |
-| CART-04 | Phase 3 | Pending |
+| CART-01 | Phase 3 | Complete |
+| CART-02 | Phase 3 | Complete |
+| CART-03 | Phase 3 | Complete |
+| CART-04 | Phase 3 | Complete |
 | ORDR-01 | Phase 4 | Pending |
 | ORDR-02 | Phase 4 | Pending |
 | ORDR-03 | Phase 4 | Pending |
