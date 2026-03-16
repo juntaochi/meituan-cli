@@ -10,6 +10,12 @@ vi.mock('../services/address.js', () => ({
   getActiveAddress: vi.fn(),
 }));
 
+// Mock restaurant service
+vi.mock('../services/restaurant.js', () => ({
+  searchRestaurants: vi.fn(),
+  getRestaurantDetail: vi.fn(),
+}));
+
 // Mock requireAuth
 vi.mock('../auth/session.js', () => ({
   requireAuth: vi.fn(),
@@ -200,5 +206,148 @@ describe('waimai address commands', () => {
     expect(parsed.ok).toBe(true);
     expect(parsed.data).toBeDefined();
     expect(parsed.data.set).toBe(true);
+  });
+});
+
+// ─── Search and Detail command tests ──────────────────────────────────────────
+
+describe('waimai search and detail commands', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const activeAddress = { id: 'addr-1', label: '家', lat: 39.9, lng: 116.4, cityId: 1 };
+
+  const sampleRestaurants = [
+    { id: '100', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: 25, distance: 500 },
+    { id: '200', name: '火锅店B', rating: 4.5, deliveryFee: 5, minOrderAmount: 20, deliveryTime: 30, distance: 800 },
+  ];
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('search errors when no active address set', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { requireAuth } = await import('../auth/session.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(null);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('No active address');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('search renders restaurant table', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { requireAuth } = await import('../auth/session.js');
+    const { searchRestaurants } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(searchRestaurants).mockResolvedValue(sampleRestaurants);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅']);
+
+    expect(capturedStdout).toContain('火锅店A');
+    expect(capturedStdout).toContain('火锅店B');
+    expect(capturedStdout).toContain('Name');
+    expect(capturedStdout).toContain('Rating');
+  });
+
+  it('search passes filter options to searchRestaurants', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { requireAuth } = await import('../auth/session.js');
+    const { searchRestaurants } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(searchRestaurants).mockResolvedValue(sampleRestaurants);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅', '--sort', 'rating', '--min-rating', '4.5']);
+
+    expect(searchRestaurants).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ sort: 'rating', minRating: 4.5 })
+    );
+  });
+
+  it('search --json outputs JSON envelope', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { requireAuth } = await import('../auth/session.js');
+    const { searchRestaurants } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(searchRestaurants).mockResolvedValue(sampleRestaurants);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'search', '火锅']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(Array.isArray(parsed.data)).toBe(true);
+  });
+
+  it('search --all fetches pages sequentially until empty result', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { requireAuth } = await import('../auth/session.js');
+    const { searchRestaurants } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(searchRestaurants)
+      .mockResolvedValueOnce(sampleRestaurants)   // page 1: 2 items
+      .mockResolvedValueOnce([]);                  // page 2: empty
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅', '--all']);
+
+    expect(searchRestaurants).toHaveBeenCalledTimes(2);
+    expect(searchRestaurants).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ page: 1 }));
+    expect(searchRestaurants).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({ page: 2 }));
+  });
+
+  it('detail renders restaurant info', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantDetail } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantDetail).mockResolvedValue(sampleRestaurants[0]!);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'detail', '100']);
+
+    expect(capturedStdout).toContain('火锅店A');
+    expect(capturedStdout).toContain('4.8');
+  });
+
+  it('detail --json outputs JSON envelope', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantDetail } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantDetail).mockResolvedValue(sampleRestaurants[0]!);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'detail', '100']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data).toBeDefined();
   });
 });

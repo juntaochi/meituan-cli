@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-03-17T22:22:30Z"
+stopped_at: Completed 02-03-PLAN.md
+last_updated: "2026-03-16T22:22:51.021Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 01-infrastructure P03 | 7min | 2 tasks | 7 files |
 | Phase 02-restaurant-discovery P01 | 6min | 2 tasks | 6 files |
 | Phase 02-restaurant-discovery P02 | 3min | 2 tasks | 2 files |
+| Phase 02-restaurant-discovery P03 | 3min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -79,6 +80,8 @@ Recent decisions affecting current work:
 - [Phase 02-restaurant-discovery]: id fields use z.union([z.string(), z.number()]).transform(String) to handle Meituan's inconsistent ID typing
 - [Phase 02-restaurant-discovery]: Full address context (id, label, lat, lng, cityId) stored in config so subsequent commands can operate without re-fetching
 - [Phase 02-restaurant-discovery P02]: searchParams values typed as Record<string,string|number> — nock query matching works with string coercion, got handles numeric values transparently
+- [Phase 02-restaurant-discovery]: waimai command uses nested structure: waimai > address > list/set (extensible for Phase 04 search/detail/compare)
+- [Phase 02-restaurant-discovery]: address set matching: label substring (case-insensitive) OR exact id match — covers both human-readable labels and programmatic ID access
 
 ### Pending Todos
 
@@ -91,6 +94,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-17T22:22:30Z
-Stopped at: Completed 02-02-PLAN.md
+Last session: 2026-03-16T22:22:51.019Z
+Stopped at: Completed 02-03-PLAN.md
 Resume file: None
