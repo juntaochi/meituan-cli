@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-02-PLAN.md
-last_updated: "2026-03-16T22:53:25.821Z"
+stopped_at: Completed 03-03-PLAN.md
+last_updated: "2026-03-16T22:58:03.331Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 10
-  completed_plans: 9
+  completed_plans: 10
   percent: 0
 ---
 
@@ -60,6 +60,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-restaurant-discovery P04 | 8min | 2 tasks | 2 files |
 | Phase 03-menu-and-cart P01 | 2min | 2 tasks | 4 files |
 | Phase 03-menu-and-cart P02 | 2min | 1 tasks | 2 files |
+| Phase 03-menu-and-cart P03 | 3min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,9 @@ Recent decisions affecting current work:
 - [Phase 03-menu-and-cart]: menuDetail endpoint path 'waimai/shop/foods' is LOW confidence placeholder — one-line replacement once live traffic interception confirms real path
 - [Phase 03-menu-and-cart]: POST service functions use client.post(endpoint, { json: body }).json() — first mutable service pattern in codebase
 - [Phase 03-menu-and-cart]: getCart and clearCart return empty CartSummary fallback when data absent; addToCart/removeFromCart throw since missing data indicates API error
+- [Phase 03-menu-and-cart]: renderMenu/renderCartSummary use local render interfaces (RenderMenuCategory, RenderCartData) to keep output layer decoupled from API types
+- [Phase 03-menu-and-cart]: Cart add guards active address synchronously before any HTTP call; errors immediately with helpful message if no address set
+- [Phase 03-menu-and-cart]: --restaurant is a required option (not positional) on all cart subcommands for explicit restaurant scoping
 
 ### Pending Todos
 
@@ -104,6 +108,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T22:53:25.819Z
-Stopped at: Completed 03-02-PLAN.md
+Last session: 2026-03-16T22:58:03.330Z
+Stopped at: Completed 03-03-PLAN.md
 Resume file: None

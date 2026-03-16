@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infrastructure** - HTTP client, auth/session, mtgsig signing, output formatter, rate limiting (completed 2026-03-16)
 - [x] **Phase 2: Restaurant Discovery** - Address listing, restaurant search with filters, restaurant details and comparison (completed 2026-03-16)
-- [ ] **Phase 3: Menu and Cart** - Full menu browsing, add/view/remove/clear cart
+- [x] **Phase 3: Menu and Cart** - Full menu browsing, add/view/remove/clear cart (completed 2026-03-16)
 - [ ] **Phase 4: Ordering and Tracking** - Place order, track status, dry-run guard
 - [ ] **Phase 5: Agent Polish** - Reorder from history, coupon application, session auto-refresh
 
@@ -63,7 +63,7 @@ Plans:
   2. User can add a menu item to the cart with a specified quantity and immediately see the updated cart
   3. User can view the current cart showing all items, subtotal, delivery fee, and total
   4. User can remove individual items from the cart or clear the entire cart
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] 03-01-PLAN.md — Shared contracts (Zod schemas, endpoints) + menu service with TDD (CART-01)
@@ -98,6 +98,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
 | 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
-| 3. Menu and Cart | 2/3 | In Progress|  |
+| 3. Menu and Cart | 3/3 | Complete   | 2026-03-16 |
 | 4. Ordering and Tracking | 0/TBD | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |
