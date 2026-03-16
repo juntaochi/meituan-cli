@@ -56,3 +56,49 @@ export const RestaurantDetailResponseSchema = z.object({
   data: RestaurantSchema.optional(),
   msg: z.string().optional(),
 });
+
+// --- Phase 3: Menu & Cart schemas ---
+
+export const MenuItemSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  name: z.string(),
+  price: z.number(),
+  description: z.string().optional(),
+}).passthrough();
+export type MenuItem = z.infer<typeof MenuItemSchema>;
+
+export const MenuCategorySchema = z.object({
+  name: z.string(),
+  items: z.array(MenuItemSchema),
+}).passthrough();
+export type MenuCategory = z.infer<typeof MenuCategorySchema>;
+
+export const MenuResponseSchema = z.object({
+  code: z.number(),
+  data: z.object({
+    categories: z.array(MenuCategorySchema),
+  }).optional(),
+  msg: z.string().optional(),
+});
+
+export const CartItemSchema = z.object({
+  itemId: z.union([z.string(), z.number()]).transform(String),
+  name: z.string(),
+  qty: z.number(),
+  unitPrice: z.number(),
+}).passthrough();
+export type CartItem = z.infer<typeof CartItemSchema>;
+
+export const CartSummarySchema = z.object({
+  items: z.array(CartItemSchema),
+  subtotal: z.number(),
+  deliveryFee: z.number(),
+  total: z.number(),
+}).passthrough();
+export type CartSummary = z.infer<typeof CartSummarySchema>;
+
+export const CartResponseSchema = z.object({
+  code: z.number(),
+  data: CartSummarySchema.optional(),
+  msg: z.string().optional(),
+});
