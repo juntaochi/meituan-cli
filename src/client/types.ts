@@ -15,3 +15,44 @@ export type MeituanResponse = z.infer<typeof MeituanResponseSchema>;
 
 /** Known session-expiry error codes from Meituan H5 API */
 export const SESSION_EXPIRED_CODES = [1, 401, 10001] as const;
+
+// --- Phase 2: Restaurant Discovery schemas ---
+
+export const MeituanAddressSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  label: z.string().optional(),
+  address: z.string(),
+  latitude: z.number(),
+  longitude: z.number(),
+  cityId: z.number().optional(),
+});
+export type MeituanAddress = z.infer<typeof MeituanAddressSchema>;
+
+export const AddressListResponseSchema = z.object({
+  code: z.number(),
+  data: z.object({ list: z.array(MeituanAddressSchema) }).optional(),
+  msg: z.string().optional(),
+});
+
+export const RestaurantSchema = z.object({
+  id: z.union([z.string(), z.number()]).transform(String),
+  name: z.string(),
+  rating: z.number().optional(),
+  deliveryFee: z.number().optional(),
+  minOrderAmount: z.number().optional(),
+  deliveryTime: z.number().optional(),
+  distance: z.number().optional(),
+});
+export type Restaurant = z.infer<typeof RestaurantSchema>;
+
+export const RestaurantListResponseSchema = z.object({
+  code: z.number(),
+  data: z.object({ shopList: z.array(RestaurantSchema) }).optional(),
+  msg: z.string().optional(),
+});
+
+export const RestaurantDetailResponseSchema = z.object({
+  code: z.number(),
+  data: RestaurantSchema.optional(),
+  msg: z.string().optional(),
+});

@@ -5,6 +5,11 @@ export interface ConfigSchema {
   deviceId: string;
   dfpid: string;
   defaultAddressId: string;
+  activeAddressId: string;
+  activeAddressLabel: string;
+  activeAddressLat: number;
+  activeAddressLng: number;
+  activeAddressCityId: number;
   rateLimitMinMs: number;
   rateLimitMaxMs: number;
 }
@@ -15,6 +20,11 @@ export const config = new Conf<ConfigSchema>({
     deviceId: '',
     dfpid: '',
     defaultAddressId: '',
+    activeAddressId: '',
+    activeAddressLabel: '',
+    activeAddressLat: 0,
+    activeAddressLng: 0,
+    activeAddressCityId: 0,
     rateLimitMinMs: 50,
     rateLimitMaxMs: 300,
   },

@@ -46,6 +46,12 @@ describe('config', () => {
     expect(config.get('rateLimitMinMs')).toBe(50);
     expect(config.get('rateLimitMaxMs')).toBe(300);
   });
+
+  it('has activeAddress defaults', async () => {
+    const { config } = await import('./config.js');
+    expect(config.get('activeAddressId')).toBe('');
+    expect(config.get('activeAddressLat')).toBe(0);
+  });
 });
 
 describe('ensureDeviceIdentity', () => {
