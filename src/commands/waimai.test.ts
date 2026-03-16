@@ -209,6 +209,108 @@ describe('waimai address commands', () => {
   });
 });
 
+// ─── Compare command tests ────────────────────────────────────────────────────
+
+describe('waimai compare command', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const restaurant1 = { id: '1', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: 25, distance: 500 };
+  const restaurant2 = { id: '2', name: '烧烤店B', rating: 4.2, deliveryFee: 6, minOrderAmount: 20, deliveryTime: 35, distance: 900 };
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('compare renders side-by-side table', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantDetail } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantDetail)
+      .mockResolvedValueOnce(restaurant1)
+      .mockResolvedValueOnce(restaurant2);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'compare', '1', '2']);
+
+    expect(capturedStdout).toContain('火锅店A');
+    expect(capturedStdout).toContain('烧烤店B');
+  });
+
+  it('compare --json outputs JSON envelope with array of 2', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantDetail } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantDetail)
+      .mockResolvedValueOnce(restaurant1)
+      .mockResolvedValueOnce(restaurant2);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'compare', '1', '2']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(Array.isArray(parsed.data)).toBe(true);
+    expect(parsed.data).toHaveLength(2);
+  });
+
+  it('compare handles partial failure with [not found] marker', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantDetail } = await import('../services/restaurant.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantDetail)
+      .mockResolvedValueOnce(restaurant1)
+      .mockRejectedValueOnce(new Error('Not found'));
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'compare', '1', '2']);
+
+    expect(capturedStdout).toContain('火锅店A');
+    expect(capturedStdout).toContain('[not found');
+  });
+
+  it('compare errors with fewer than 2 IDs', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'compare', '1']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('at least 2');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('compare errors with more than 5 IDs', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'compare', '1', '2', '3', '4', '5', '6']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('at most 5');
+    expect(process.exitCode).toBe(1);
+  });
+});
+
 // ─── Search and Detail command tests ──────────────────────────────────────────
 
 describe('waimai search and detail commands', () => {
