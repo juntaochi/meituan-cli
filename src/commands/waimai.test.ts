@@ -29,6 +29,12 @@ vi.mock('../services/cart.js', () => ({
   clearCart: vi.fn(),
 }));
 
+// Mock order service
+vi.mock('../services/order.js', () => ({
+  placeOrder: vi.fn(),
+  getOrderStatus: vi.fn(),
+}));
+
 // Mock requireAuth
 vi.mock('../auth/session.js', () => ({
   requireAuth: vi.fn(),
@@ -679,5 +685,190 @@ describe('cart commands', () => {
     // Should confirm cart cleared on stderr
     expect(capturedStderr).toContain('Cart cleared.');
     expect(clearCart).toHaveBeenCalledWith(expect.anything(), 'rest-123');
+  });
+});
+
+// ─── Order command tests ────────────────────────────────────────────────────────
+
+describe('order commands', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const sampleCartSummary = {
+    items: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2, unitPrice: 18 }],
+    subtotal: 36, deliveryFee: 5, total: 41,
+  };
+  const emptyCartSummary = { items: [], subtotal: 0, deliveryFee: 0, total: 0 };
+  const activeAddress = { id: 'addr-1', label: '家', lat: 39.9, lng: 116.4, cityId: 1 };
+  const orderResult = { orderId: 'ORD-001', estimatedDeliveryTime: 35, paymentMethod: '微信支付' };
+  const orderStatus = { orderId: 'ORD-001', status: 'preparing', statusLabel: '商家正在备餐', estimatedDeliveryTime: 25, updatedAt: '2026-03-17T12:00:00Z' };
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('order place without --confirm shows DRY RUN and does NOT call placeOrder', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123']);
+
+    expect(placeOrder).not.toHaveBeenCalled();
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('DRY RUN');
+    expect(process.exitCode === 0 || process.exitCode == null).toBe(true);
+  });
+
+  it('order place --dry-run shows DRY RUN and does NOT call placeOrder', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123', '--dry-run']);
+
+    expect(placeOrder).not.toHaveBeenCalled();
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('DRY RUN');
+  });
+
+  it('order place --confirm calls placeOrder and shows result', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+    vi.mocked(placeOrder).mockResolvedValue(orderResult);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123', '--confirm']);
+
+    expect(placeOrder).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ restaurantId: 'rest-123', addressId: 'addr-1' })
+    );
+    expect(capturedStdout).toContain('ORD-001');
+  });
+
+  it('order place --confirm --json outputs JSON envelope with orderId', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+    vi.mocked(placeOrder).mockResolvedValue(orderResult);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'order', 'place', '--restaurant', 'rest-123', '--confirm']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data.orderId).toBe('ORD-001');
+  });
+
+  it('order place --confirm with empty cart shows error and does NOT call placeOrder', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(emptyCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123', '--confirm']);
+
+    expect(placeOrder).not.toHaveBeenCalled();
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('Cart is empty');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('order place without active address shows error and does NOT call placeOrder', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(getActiveAddress).mockReturnValue(null);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123']);
+
+    expect(placeOrder).not.toHaveBeenCalled();
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('No active address');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('order place --confirm prints WARNING to stderr', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { getCart } = await import('../services/cart.js');
+    const { placeOrder } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+    vi.mocked(placeOrder).mockResolvedValue(orderResult);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'place', '--restaurant', 'rest-123', '--confirm']);
+
+    expect(capturedStderr).toContain('WARNING');
+  });
+
+  it('order status renders status and ETA', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getOrderStatus } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getOrderStatus).mockResolvedValue(orderStatus);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'order', 'status', 'ORD-001']);
+
+    expect(capturedStdout).toContain('商家正在备餐');
+    expect(capturedStdout).toContain('25');
+  });
+
+  it('order status --json outputs full status object', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getOrderStatus } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getOrderStatus).mockResolvedValue(orderStatus);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'order', 'status', 'ORD-001']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data.status).toBe('preparing');
   });
 });
