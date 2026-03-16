@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-03-16T22:28:12.557Z"
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-03-16T22:50:41.571Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
   completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 10
+  completed_plans: 8
   percent: 0
 ---
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-restaurant-discovery P02 | 3min | 2 tasks | 2 files |
 | Phase 02-restaurant-discovery P03 | 3min | 2 tasks | 3 files |
 | Phase 02-restaurant-discovery P04 | 8min | 2 tasks | 2 files |
+| Phase 03-menu-and-cart P01 | 2min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -86,6 +87,8 @@ Recent decisions affecting current work:
 - [Phase 02-restaurant-discovery]: --all pagination uses empty-page stop condition (results.length===0) matching plan's 'until empty result' wording
 - [Phase 02-restaurant-discovery]: Commander extra-typings requires Command<any,any,any> cast for subcommand builders with typed arguments
 - [Phase 02-restaurant-discovery]: Promise.allSettled for compare: partial failures show [not found: id] in table, null in JSON
+- [Phase 03-menu-and-cart]: Cart schemas (CartItemSchema, CartSummarySchema, CartResponseSchema) placed in 03-01 to avoid file ownership conflicts — Plan 02 focuses purely on cart.ts logic
+- [Phase 03-menu-and-cart]: menuDetail endpoint path 'waimai/shop/foods' is LOW confidence placeholder — one-line replacement once live traffic interception confirms real path
 
 ### Pending Todos
 
@@ -98,6 +101,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T22:28:12.555Z
-Stopped at: Completed 02-04-PLAN.md
+Last session: 2026-03-16T22:50:41.570Z
+Stopped at: Completed 03-01-PLAN.md
 Resume file: None

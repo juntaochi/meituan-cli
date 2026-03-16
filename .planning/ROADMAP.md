@@ -49,10 +49,10 @@ Plans:
 **Plans:** 4/4 plans complete
 
 Plans:
-- [ ] 02-01-PLAN.md — Shared contracts (Zod schemas, endpoints, config) + address service (DISC-01, DISC-02)
-- [ ] 02-02-PLAN.md — Restaurant service: search with filters/pagination + detail (DISC-03, DISC-04, DISC-05)
-- [ ] 02-03-PLAN.md — Waimai command group: address list/set subcommands + CLI registration (DISC-01, DISC-02)
-- [ ] 02-04-PLAN.md — Search, detail, compare subcommands (DISC-03, DISC-04, DISC-05, DISC-06)
+- [x] 02-01-PLAN.md — Shared contracts (Zod schemas, endpoints, config) + address service (DISC-01, DISC-02)
+- [x] 02-02-PLAN.md — Restaurant service: search with filters/pagination + detail (DISC-03, DISC-04, DISC-05)
+- [x] 02-03-PLAN.md — Waimai command group: address list/set subcommands + CLI registration (DISC-01, DISC-02)
+- [x] 02-04-PLAN.md — Search, detail, compare subcommands (DISC-03, DISC-04, DISC-05, DISC-06)
 
 ### Phase 3: Menu and Cart
 **Goal**: Users can browse a restaurant's full menu and manage a server-side cart — first mutable operations, building the cart state that ordering depends on
@@ -63,7 +63,12 @@ Plans:
   2. User can add a menu item to the cart with a specified quantity and immediately see the updated cart
   3. User can view the current cart showing all items, subtotal, delivery fee, and total
   4. User can remove individual items from the cart or clear the entire cart
-**Plans**: TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Shared contracts (Zod schemas, endpoints) + menu service with TDD (CART-01)
+- [ ] 03-02-PLAN.md — Cart service with TDD: add, view, remove, clear (CART-02, CART-03, CART-04)
+- [ ] 03-03-PLAN.md — Menu and cart CLI commands wired into waimai group (CART-01, CART-02, CART-03, CART-04)
 
 ### Phase 4: Ordering and Tracking
 **Goal**: Users can place a real food delivery order from a populated cart and track its status — the core value proposition of the CLI
@@ -92,7 +97,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
-| 2. Restaurant Discovery | 4/4 | Complete   | 2026-03-16 |
-| 3. Menu and Cart | 0/TBD | Not started | - |
+| 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
+| 3. Menu and Cart | 0/3 | In progress | - |
 | 4. Ordering and Tracking | 0/TBD | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |
