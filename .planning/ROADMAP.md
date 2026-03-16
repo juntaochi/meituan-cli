@@ -13,7 +13,7 @@ Five phases that build outward from the hardest problem: the infrastructure laye
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Infrastructure** - HTTP client, auth/session, mtgsig signing, output formatter, rate limiting (completed 2026-03-16)
-- [ ] **Phase 2: Restaurant Discovery** - Address listing, restaurant search with filters, restaurant details and comparison
+- [x] **Phase 2: Restaurant Discovery** - Address listing, restaurant search with filters, restaurant details and comparison (completed 2026-03-16)
 - [ ] **Phase 3: Menu and Cart** - Full menu browsing, add/view/remove/clear cart
 - [ ] **Phase 4: Ordering and Tracking** - Place order, track status, dry-run guard
 - [ ] **Phase 5: Agent Polish** - Reorder from history, coupon application, session auto-refresh
@@ -46,7 +46,7 @@ Plans:
   2. User can search nearby restaurants by keyword and cuisine type and see results filtered by rating, price, and delivery time without manual pagination
   3. User can view full restaurant details — name, rating, delivery fee, minimum order, estimated delivery time — for any result
   4. User can compare multiple restaurants side-by-side (e.g., top 3 Thai places ranked by rating) in a single command
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] 02-01-PLAN.md — Shared contracts (Zod schemas, endpoints, config) + address service (DISC-01, DISC-02)
@@ -92,7 +92,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
-| 2. Restaurant Discovery | 3/4 | In Progress|  |
+| 2. Restaurant Discovery | 4/4 | Complete   | 2026-03-16 |
 | 3. Menu and Cart | 0/TBD | Not started | - |
 | 4. Ordering and Tracking | 0/TBD | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |

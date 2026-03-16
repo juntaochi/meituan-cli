@@ -27,7 +27,7 @@
 - [x] **DISC-03**: User can search nearby restaurants by keyword and cuisine type
 - [x] **DISC-04**: User can filter restaurants by rating, price, delivery time (server-side filtering)
 - [x] **DISC-05**: User can view restaurant details (name, rating, delivery fee, min order, ETA)
-- [ ] **DISC-06**: User can compare multiple restaurants side-by-side (e.g., "top 3 Thai places by rating")
+- [x] **DISC-06**: User can compare multiple restaurants side-by-side (e.g., "top 3 Thai places by rating")
 
 ### Menu & Cart
 
@@ -87,7 +87,7 @@
 | DISC-03 | Phase 2 | Complete |
 | DISC-04 | Phase 2 | Complete |
 | DISC-05 | Phase 2 | Complete |
-| DISC-06 | Phase 2 | Pending |
+| DISC-06 | Phase 2 | Complete |
 | CART-01 | Phase 3 | Pending |
 | CART-02 | Phase 3 | Pending |
 | CART-03 | Phase 3 | Pending |

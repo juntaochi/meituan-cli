@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-03-16T22:22:51.021Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-03-16T22:28:12.557Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 7
-  completed_plans: 6
+  completed_plans: 7
   percent: 0
 ---
 
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-restaurant-discovery P01 | 6min | 2 tasks | 6 files |
 | Phase 02-restaurant-discovery P02 | 3min | 2 tasks | 2 files |
 | Phase 02-restaurant-discovery P03 | 3min | 2 tasks | 3 files |
+| Phase 02-restaurant-discovery P04 | 8min | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,9 @@ Recent decisions affecting current work:
 - [Phase 02-restaurant-discovery P02]: searchParams values typed as Record<string,string|number> — nock query matching works with string coercion, got handles numeric values transparently
 - [Phase 02-restaurant-discovery]: waimai command uses nested structure: waimai > address > list/set (extensible for Phase 04 search/detail/compare)
 - [Phase 02-restaurant-discovery]: address set matching: label substring (case-insensitive) OR exact id match — covers both human-readable labels and programmatic ID access
+- [Phase 02-restaurant-discovery]: --all pagination uses empty-page stop condition (results.length===0) matching plan's 'until empty result' wording
+- [Phase 02-restaurant-discovery]: Commander extra-typings requires Command<any,any,any> cast for subcommand builders with typed arguments
+- [Phase 02-restaurant-discovery]: Promise.allSettled for compare: partial failures show [not found: id] in table, null in JSON
 
 ### Pending Todos
 
@@ -94,6 +98,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T22:22:51.019Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-03-16T22:28:12.555Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None
