@@ -37,6 +37,11 @@ vi.mock('../services/order.js', () => ({
   getOrderHistory: vi.fn(),
 }));
 
+// Mock coupon service
+vi.mock('../services/coupon.js', () => ({
+  applyCoupon: vi.fn(),
+}));
+
 // Mock requireAuth
 vi.mock('../auth/session.js', () => ({
   requireAuth: vi.fn(),
@@ -987,5 +992,101 @@ describe('waimai reorder command', () => {
     await program.parseAsync(['node', 'mt', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
 
     expect(capturedStderr).toContain('No items could be added');
+  });
+});
+
+// ─── Coupon command tests ─────────────────────────────────────────────────────
+
+describe('waimai coupon commands', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const couponResult = {
+    couponCode: 'SAVE10',
+    description: '满30减10',
+    discount: 10,
+    adjustedTotal: 31,
+    minOrderAmount: 30,
+    expiresAt: '2026-04-01T00:00:00Z',
+  };
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('coupon apply shows discount and adjusted total', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { applyCoupon } = await import('../services/coupon.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(applyCoupon).mockResolvedValue(couponResult);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'coupon', 'apply', 'SAVE10', '--restaurant', 'rest-123']);
+
+    expect(capturedStdout).toContain('SAVE10');
+    expect(capturedStdout).toContain('10.00');
+    expect(capturedStdout).toContain('31.00');
+    expect(capturedStderr).toContain('applied successfully');
+  });
+
+  it('coupon apply --json outputs JSON envelope', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { applyCoupon } = await import('../services/coupon.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(applyCoupon).mockResolvedValue(couponResult);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'coupon', 'apply', 'SAVE10', '--restaurant', 'rest-123']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data.couponCode).toBe('SAVE10');
+    expect(parsed.data.discount).toBe(10);
+    expect(parsed.data.adjustedTotal).toBe(31);
+  });
+
+  it('coupon apply with invalid coupon shows error', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { applyCoupon } = await import('../services/coupon.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(applyCoupon).mockRejectedValue(new Error('优惠券已过期'));
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'coupon', 'apply', 'EXPIRED', '--restaurant', 'rest-123']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('优惠券已过期');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('coupon apply --json with invalid coupon outputs error envelope', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { applyCoupon } = await import('../services/coupon.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(applyCoupon).mockRejectedValue(new Error('优惠券已过期'));
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'coupon', 'apply', 'EXPIRED', '--restaurant', 'rest-123']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(false);
+    expect(parsed.error).toContain('优惠券已过期');
   });
 });

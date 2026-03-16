@@ -8,6 +8,7 @@ import type { SearchParams, Restaurant } from '../services/restaurant.js';
 import { getRestaurantMenu } from '../services/menu.js';
 import { addToCart, getCart, removeFromCart, clearCart } from '../services/cart.js';
 import { placeOrder, getOrderStatus, reorderFromHistory } from '../services/order.js';
+import { applyCoupon } from '../services/coupon.js';
 import { format, formatError } from '../output/formatter.js';
 import { renderTable, renderKeyValue, renderMenu, renderCartSummary, renderOrderPreview } from '../output/table.js';
 
@@ -25,6 +26,7 @@ export function buildWaimaiCommand(): Command {
   waimai.addCommand(buildCartCommand());
   waimai.addCommand(buildOrderCommand());
   waimai.addCommand(buildReorderCommand());
+  waimai.addCommand(buildCouponCommand());
   return waimai;
 }
 
@@ -515,6 +517,54 @@ function buildOrderStatusCommand(): Command<any, any, any> {
             display['Updated'] = status.updatedAt;
           }
           process.stdout.write(renderKeyValue(display) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+function buildCouponCommand(): Command {
+  const coupon = new Command('coupon').description('Manage coupons and promotions');
+  coupon.addCommand(buildCouponApplyCommand());
+  return coupon;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCouponApplyCommand(): Command<any, any, any> {
+  return new Command('apply')
+    .argument('<code>', 'Coupon or promotion code')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .description('Apply a coupon or promotion code to current cart')
+    .action(async (code, opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const result = await applyCoupon(client, {
+          couponCode: code,
+          restaurantId: opts.restaurant,
+        });
+
+        if (globalOpts.json) {
+          format(result, { json: true });
+        } else {
+          const display: Record<string, unknown> = {
+            'Coupon': result.couponCode,
+          };
+          if (result.description) {
+            display['Description'] = result.description;
+          }
+          display['Discount'] = `- ¥${result.discount.toFixed(2)}`;
+          display['Adjusted Total'] = `¥${result.adjustedTotal.toFixed(2)}`;
+          if (result.minOrderAmount != null) {
+            display['Min Order'] = `¥${result.minOrderAmount.toFixed(2)}`;
+          }
+          if (result.expiresAt) {
+            display['Expires'] = result.expiresAt;
+          }
+          process.stdout.write(renderKeyValue(display) + '\n');
+          process.stderr.write('Coupon applied successfully.\n');
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
