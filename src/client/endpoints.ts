@@ -15,4 +15,6 @@ export const endpoints = {
   // Phase 4 — LOW confidence placeholders, one-line change when live interception confirms real paths
   orderPlace: 'waimai/order/create',
   orderStatus: 'waimai/order/status',
+  // Phase 5 — LOW confidence placeholders, one-line change when live interception confirms real paths
+  orderHistory: 'waimai/order/detail',
 } as const;

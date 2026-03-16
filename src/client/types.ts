@@ -132,3 +132,26 @@ export const OrderStatusResponseSchema = z.object({
   data: OrderStatusSchema.optional(),
   msg: z.string().optional(),
 });
+
+// --- Phase 5: Reorder & Coupon schemas ---
+
+export const OrderHistoryItemSchema = z.object({
+  orderId: z.union([z.string(), z.number()]).transform(String),
+  restaurantId: z.union([z.string(), z.number()]).transform(String),
+  restaurantName: z.string().optional(),
+  items: z.array(z.object({
+    itemId: z.union([z.string(), z.number()]).transform(String),
+    name: z.string(),
+    qty: z.number(),
+    unitPrice: z.number(),
+  })),
+  total: z.number().optional(),
+  createdAt: z.string().optional(),
+}).passthrough();
+export type OrderHistoryItem = z.infer<typeof OrderHistoryItemSchema>;
+
+export const OrderHistoryResponseSchema = z.object({
+  code: z.number(),
+  data: OrderHistoryItemSchema.optional(),
+  msg: z.string().optional(),
+});

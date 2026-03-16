@@ -91,7 +91,11 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. User can reorder from a previous order by ID without re-browsing menus — the cart is populated from history
   2. User can apply a coupon or promotion code to an order before placement and see the adjusted total
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Order history schema, service (getOrderHistory + reorderFromHistory), reorder CLI command (ORDR-04)
+- [ ] 05-02-PLAN.md — Coupon schema, service (applyCoupon), coupon apply CLI command (ORDR-05)
 
 ## Progress
 
@@ -104,4 +108,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
 | 3. Menu and Cart | 3/3 | Complete    | 2026-03-16 |
 | 4. Ordering and Tracking | 2/2 | Complete   | 2026-03-16 |
-| 5. Agent Polish | 0/TBD | Not started | - |
+| 5. Agent Polish | 0/2 | Planning complete | - |
