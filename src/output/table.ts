@@ -77,3 +77,26 @@ export function renderCartSummary(cart: RenderCartData): string {
   });
   return `${table}\n\n${totals}`;
 }
+
+export interface RenderOrderPreviewData {
+  items: RenderCartItem[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  address: string;
+  paymentMethod: string;
+}
+
+export function renderOrderPreview(data: RenderOrderPreviewData): string {
+  const cartSection = renderCartSummary({
+    items: data.items,
+    subtotal: data.subtotal,
+    deliveryFee: data.deliveryFee,
+    total: data.total,
+  });
+  const orderDetails = renderKeyValue({
+    'Delivery Address': data.address,
+    'Payment Method': data.paymentMethod,
+  });
+  return `${cartSection}\n\n${orderDetails}`;
+}
