@@ -33,6 +33,8 @@ vi.mock('../services/cart.js', () => ({
 vi.mock('../services/order.js', () => ({
   placeOrder: vi.fn(),
   getOrderStatus: vi.fn(),
+  reorderFromHistory: vi.fn(),
+  getOrderHistory: vi.fn(),
 }));
 
 // Mock requireAuth
@@ -870,5 +872,120 @@ describe('order commands', () => {
     const parsed = JSON.parse(capturedStdout.trim());
     expect(parsed.ok).toBe(true);
     expect(parsed.data.status).toBe('preparing');
+  });
+});
+
+// ─── Reorder command tests ────────────────────────────────────────────────────
+
+describe('waimai reorder command', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const activeAddress = { id: 'addr-1', label: '家', lat: 39.9, lng: 116.4, cityId: 1 };
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('reorder shows added items table', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { reorderFromHistory } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(reorderFromHistory).mockResolvedValue({
+      added: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2 }],
+      unavailable: [],
+    });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
+
+    expect(capturedStdout).toContain('宫保鸡丁盖饭');
+    expect(capturedStderr).toContain('added to cart');
+  });
+
+  it('reorder shows warning for unavailable items', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { reorderFromHistory } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(reorderFromHistory).mockResolvedValue({
+      added: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2 }],
+      unavailable: ['鱼香肉丝盖饭'],
+    });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
+
+    expect(capturedStderr).toContain('unavailable');
+    expect(capturedStderr).toContain('鱼香肉丝盖饭');
+  });
+
+  it('reorder --json outputs JSON envelope with added and unavailable', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { reorderFromHistory } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(reorderFromHistory).mockResolvedValue({
+      added: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2 }],
+      unavailable: [],
+    });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(Array.isArray(parsed.data.added)).toBe(true);
+    expect(Array.isArray(parsed.data.unavailable)).toBe(true);
+  });
+
+  it('reorder without active address shows error', async () => {
+    const { getActiveAddress } = await import('../services/address.js');
+    vi.mocked(getActiveAddress).mockReturnValue(null);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('No active address');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('reorder with all items unavailable shows "No items could be added"', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { reorderFromHistory } = await import('../services/order.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(reorderFromHistory).mockResolvedValue({
+      added: [],
+      unavailable: ['item1', 'item2'],
+    });
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'reorder', 'ORD-001', '--restaurant', 'rest-123']);
+
+    expect(capturedStderr).toContain('No items could be added');
   });
 });

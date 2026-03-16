@@ -7,7 +7,7 @@ import { searchRestaurants, getRestaurantDetail } from '../services/restaurant.j
 import type { SearchParams, Restaurant } from '../services/restaurant.js';
 import { getRestaurantMenu } from '../services/menu.js';
 import { addToCart, getCart, removeFromCart, clearCart } from '../services/cart.js';
-import { placeOrder, getOrderStatus } from '../services/order.js';
+import { placeOrder, getOrderStatus, reorderFromHistory } from '../services/order.js';
 import { format, formatError } from '../output/formatter.js';
 import { renderTable, renderKeyValue, renderMenu, renderCartSummary, renderOrderPreview } from '../output/table.js';
 
@@ -24,6 +24,7 @@ export function buildWaimaiCommand(): Command {
   waimai.addCommand(buildMenuCommand());
   waimai.addCommand(buildCartCommand());
   waimai.addCommand(buildOrderCommand());
+  waimai.addCommand(buildReorderCommand());
   return waimai;
 }
 
@@ -514,6 +515,47 @@ function buildOrderStatusCommand(): Command<any, any, any> {
             display['Updated'] = status.updatedAt;
           }
           process.stdout.write(renderKeyValue(display) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildReorderCommand(): Command<any, any, any> {
+  return new Command('reorder')
+    .argument('<order-id>', 'Previous order ID to reorder from')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .description('Reorder from a previous order (clears cart, adds items from history)')
+    .action(async (orderId, opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        // Guard: active address
+        const activeAddr = getActiveAddress();
+        if (!activeAddr) {
+          formatError('No active address set. Run: mt waimai address list, then: mt waimai address set <label>', { json: globalOpts.json });
+          return;
+        }
+
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const result = await reorderFromHistory(client, orderId, opts.restaurant, activeAddr.id);
+
+        if (globalOpts.json) {
+          format(result, { json: true });
+        } else {
+          if (result.unavailable.length > 0) {
+            process.stderr.write(`Warning: ${result.unavailable.length} item(s) unavailable: ${result.unavailable.join(', ')}\n`);
+          }
+          if (result.added.length === 0) {
+            process.stderr.write('No items could be added from the previous order.\n');
+          } else {
+            const headers = ['Item', 'Qty'];
+            const rows = result.added.map(item => [item.name, String(item.qty)]);
+            process.stdout.write(renderTable(headers, rows) + '\n');
+            process.stderr.write(`${result.added.length} item(s) added to cart from order ${orderId}\n`);
+          }
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
