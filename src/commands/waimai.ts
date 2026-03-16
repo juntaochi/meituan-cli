@@ -7,8 +7,9 @@ import { searchRestaurants, getRestaurantDetail } from '../services/restaurant.j
 import type { SearchParams, Restaurant } from '../services/restaurant.js';
 import { getRestaurantMenu } from '../services/menu.js';
 import { addToCart, getCart, removeFromCart, clearCart } from '../services/cart.js';
+import { placeOrder, getOrderStatus } from '../services/order.js';
 import { format, formatError } from '../output/formatter.js';
-import { renderTable, renderKeyValue, renderMenu, renderCartSummary } from '../output/table.js';
+import { renderTable, renderKeyValue, renderMenu, renderCartSummary, renderOrderPreview } from '../output/table.js';
 
 interface GlobalOpts {
   json?: boolean;
@@ -22,6 +23,7 @@ export function buildWaimaiCommand(): Command {
   waimai.addCommand(buildCompareCommand());
   waimai.addCommand(buildMenuCommand());
   waimai.addCommand(buildCartCommand());
+  waimai.addCommand(buildOrderCommand());
   return waimai;
 }
 
@@ -388,6 +390,130 @@ function buildCartClearCommand(): Command<any, any, any> {
           } else {
             process.stdout.write(renderCartSummary(cartResult) + '\n');
           }
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+function buildOrderCommand(): Command {
+  const order = new Command('order').description('Place and track food delivery orders');
+  order.addCommand(buildOrderPlaceCommand());
+  order.addCommand(buildOrderStatusCommand());
+  return order;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildOrderPlaceCommand(): Command<any, any, any> {
+  return new Command('place')
+    .description('Place a food delivery order (requires --confirm for real order)')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .option('--confirm', 'Actually place the order (charges your account)')
+    .option('--dry-run', 'Preview order without submitting (default behavior)')
+    .action(async (opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        // Guard 1: active address
+        const activeAddr = getActiveAddress();
+        if (!activeAddr) {
+          formatError('No active address set. Run: mt waimai address list, then: mt waimai address set <label>', { json: globalOpts.json });
+          return;
+        }
+
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+
+        // Guard 2: non-empty cart
+        const cart = await getCart(client, opts.restaurant);
+        if (cart.items.length === 0) {
+          formatError('Cart is empty. Add items before placing an order.', { json: globalOpts.json });
+          return;
+        }
+
+        // CONFIRM GATE: if --confirm is absent, show dry-run (exit code 0, not an error)
+        if (!opts.confirm) {
+          // DRY RUN — assemble preview, no API call to order endpoint
+          if (globalOpts.json) {
+            format({
+              dryRun: true,
+              items: cart.items,
+              subtotal: cart.subtotal,
+              deliveryFee: cart.deliveryFee,
+              total: cart.total,
+              address: activeAddr.label,
+              addressId: activeAddr.id,
+              restaurantId: opts.restaurant,
+            }, { json: true });
+          } else {
+            process.stderr.write('[DRY RUN] The following order would be placed:\n\n');
+            process.stdout.write(renderOrderPreview({
+              items: cart.items,
+              subtotal: cart.subtotal,
+              deliveryFee: cart.deliveryFee,
+              total: cart.total,
+              address: activeAddr.label,
+              paymentMethod: '(default)',
+            }) + '\n');
+            process.stderr.write('\nTo place this order for real, add --confirm\n');
+          }
+          return;
+        }
+
+        // REAL ORDER — warn, then call service
+        process.stderr.write('WARNING: Placing a real order. This will charge your Meituan account.\n');
+        const result = await placeOrder(client, {
+          restaurantId: opts.restaurant,
+          addressId: activeAddr.id,
+        });
+
+        if (globalOpts.json) {
+          format(result, { json: true });
+        } else {
+          const display: Record<string, unknown> = {
+            'Order ID': result.orderId,
+          };
+          if (result.estimatedDeliveryTime != null) {
+            display['ETA (min)'] = result.estimatedDeliveryTime;
+          }
+          if (result.paymentMethod) {
+            display['Payment'] = result.paymentMethod;
+          }
+          process.stderr.write('Order placed successfully!\n');
+          process.stdout.write(renderKeyValue(display) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildOrderStatusCommand(): Command<any, any, any> {
+  return new Command('status')
+    .argument('<order-id>', 'Order ID to check')
+    .description('Check order delivery status')
+    .action(async (orderId, _opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const status = await getOrderStatus(client, orderId);
+
+        if (globalOpts.json) {
+          format(status, { json: true });
+        } else {
+          const display: Record<string, unknown> = {
+            'Order ID': status.orderId,
+            'Status': status.statusLabel ?? status.status,
+          };
+          if (status.estimatedDeliveryTime != null) {
+            display['ETA (min)'] = status.estimatedDeliveryTime;
+          }
+          if (status.updatedAt) {
+            display['Updated'] = status.updatedAt;
+          }
+          process.stdout.write(renderKeyValue(display) + '\n');
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
