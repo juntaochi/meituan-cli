@@ -78,7 +78,11 @@ Plans:
   1. User can preview an order with `--dry-run` to see the full order payload (address, items, total, payment method) without submitting it
   2. User can place an order by specifying a saved address ID and the CLI requires an explicit `--confirm` flag before submitting — no accidental orders
   3. User can track order status with `mt order status <order-id>` and see state transitions (confirmed, preparing, picked up, delivered) with estimated delivery time
-**Plans**: TBD
+**Plans:** 2 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Order Zod schemas, endpoint constants, order service (placeOrder + getOrderStatus) with nock tests (ORDR-01, ORDR-02, ORDR-03)
+- [ ] 04-02-PLAN.md — Order CLI commands (place with confirm/dry-run gate, status) + renderOrderPreview + command tests (ORDR-01, ORDR-02, ORDR-03)
 
 ### Phase 5: Agent Polish
 **Goal**: The full workflow is smooth for repeat agent use — reorder from history, apply promotions, session persists across long periods without re-login
@@ -98,6 +102,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
 | 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
-| 3. Menu and Cart | 3/3 | Complete   | 2026-03-16 |
-| 4. Ordering and Tracking | 0/TBD | Not started | - |
+| 3. Menu and Cart | 3/3 | Complete    | 2026-03-16 |
+| 4. Ordering and Tracking | 0/2 | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |

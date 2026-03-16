@@ -102,3 +102,33 @@ export const CartResponseSchema = z.object({
   data: CartSummarySchema.optional(),
   msg: z.string().optional(),
 });
+
+// --- Phase 4: Ordering & Tracking schemas ---
+
+export const OrderResultSchema = z.object({
+  orderId: z.union([z.string(), z.number()]).transform(String),
+  estimatedDeliveryTime: z.number().optional(),
+  paymentMethod: z.string().optional(),
+}).passthrough();
+export type OrderResult = z.infer<typeof OrderResultSchema>;
+
+export const OrderResponseSchema = z.object({
+  code: z.number(),
+  data: OrderResultSchema.optional(),
+  msg: z.string().optional(),
+});
+
+export const OrderStatusSchema = z.object({
+  orderId: z.union([z.string(), z.number()]).transform(String),
+  status: z.string(),
+  statusLabel: z.string().optional(),
+  estimatedDeliveryTime: z.number().optional(),
+  updatedAt: z.string().optional(),
+}).passthrough();
+export type OrderStatus = z.infer<typeof OrderStatusSchema>;
+
+export const OrderStatusResponseSchema = z.object({
+  code: z.number(),
+  data: OrderStatusSchema.optional(),
+  msg: z.string().optional(),
+});

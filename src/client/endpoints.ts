@@ -12,4 +12,7 @@ export const endpoints = {
   cartAdd: 'waimai/cart/add',
   cartRemove: 'waimai/cart/remove',
   cartClear: 'waimai/cart/clear',
+  // Phase 4 — LOW confidence placeholders, one-line change when live interception confirms real paths
+  orderPlace: 'waimai/order/create',
+  orderStatus: 'waimai/order/status',
 } as const;
