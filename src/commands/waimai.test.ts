@@ -16,6 +16,19 @@ vi.mock('../services/restaurant.js', () => ({
   getRestaurantDetail: vi.fn(),
 }));
 
+// Mock menu service
+vi.mock('../services/menu.js', () => ({
+  getRestaurantMenu: vi.fn(),
+}));
+
+// Mock cart service
+vi.mock('../services/cart.js', () => ({
+  addToCart: vi.fn(),
+  getCart: vi.fn(),
+  removeFromCart: vi.fn(),
+  clearCart: vi.fn(),
+}));
+
 // Mock requireAuth
 vi.mock('../auth/session.js', () => ({
   requireAuth: vi.fn(),
@@ -452,5 +465,219 @@ describe('waimai search and detail commands', () => {
     const parsed = JSON.parse(capturedStdout.trim());
     expect(parsed.ok).toBe(true);
     expect(parsed.data).toBeDefined();
+  });
+});
+
+// ─── Menu command tests ────────────────────────────────────────────────────────
+
+describe('menu command', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const sampleCategories = [
+    {
+      name: '主食',
+      items: [
+        { id: '1001', name: '宫保鸡丁盖饭', price: 18, description: '经典川味' },
+        { id: '1002', name: '鱼香肉丝盖饭', price: 16 },
+      ],
+    },
+  ];
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('menu command renders category headers with item IDs (human mode)', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantMenu } = await import('../services/menu.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantMenu).mockResolvedValue(sampleCategories);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'menu', 'rest-123']);
+
+    // Should render category header
+    expect(capturedStdout).toContain('主食');
+    // Should render item IDs
+    expect(capturedStdout).toContain('[1001]');
+    expect(capturedStdout).toContain('[1002]');
+    // Should render item names and prices
+    expect(capturedStdout).toContain('宫保鸡丁盖饭');
+    expect(capturedStdout).toContain('18.00');
+  });
+
+  it('menu command --json returns {categories: [...]} envelope', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getRestaurantMenu } = await import('../services/menu.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getRestaurantMenu).mockResolvedValue(sampleCategories);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'menu', 'rest-123']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data).toBeDefined();
+    expect(parsed.data.categories).toBeDefined();
+    expect(Array.isArray(parsed.data.categories)).toBe(true);
+    expect(parsed.data.categories).toHaveLength(1);
+    expect(parsed.data.categories[0].name).toBe('主食');
+  });
+});
+
+// ─── Cart command tests ────────────────────────────────────────────────────────
+
+describe('cart commands', () => {
+  let capturedStdout: string;
+  let capturedStderr: string;
+
+  const sampleCartSummary = {
+    items: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2, unitPrice: 18 }],
+    subtotal: 36,
+    deliveryFee: 5,
+    total: 41,
+  };
+
+  const emptyCartSummary = {
+    items: [],
+    subtotal: 0,
+    deliveryFee: 0,
+    total: 0,
+  };
+
+  const activeAddress = { id: 'addr-1', label: 'Home', lat: 39.9, lng: 116.4, cityId: 1 };
+
+  beforeEach(() => {
+    process.exitCode = 0;
+    capturedStdout = '';
+    capturedStderr = '';
+    vi.clearAllMocks();
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      capturedStdout += String(chunk);
+      return true;
+    });
+    vi.spyOn(process.stderr, 'write').mockImplementation((chunk: unknown) => {
+      capturedStderr += String(chunk);
+      return true;
+    });
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+  });
+
+  it('cart add shows updated cart summary', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    const { addToCart } = await import('../services/cart.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
+    vi.mocked(addToCart).mockResolvedValue(sampleCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'add', '1001', '--restaurant', 'rest-123']);
+
+    expect(capturedStdout).toContain('宫保鸡丁盖饭');
+    expect(capturedStdout).toContain('36.00');
+    expect(addToCart).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ itemId: '1001', restaurantId: 'rest-123', qty: 1, addressId: 'addr-1' })
+    );
+  });
+
+  it('cart add without active address shows error', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getActiveAddress } = await import('../services/address.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getActiveAddress).mockReturnValue(null);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'add', '1001', '--restaurant', 'rest-123']);
+
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('No active address');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('cart view renders table with items and totals', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getCart } = await import('../services/cart.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'view', '--restaurant', 'rest-123']);
+
+    expect(capturedStdout).toContain('宫保鸡丁盖饭');
+    expect(capturedStdout).toContain('Item');
+    expect(capturedStdout).toContain('Qty');
+    expect(capturedStdout).toContain('36.00');
+    expect(capturedStdout).toContain('5.00');
+    expect(capturedStdout).toContain('41.00');
+  });
+
+  it('cart view --restaurant --json returns cart envelope', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { getCart } = await import('../services/cart.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(getCart).mockResolvedValue(sampleCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', '--json', 'waimai', 'cart', 'view', '--restaurant', 'rest-123']);
+
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.data).toBeDefined();
+    expect(parsed.data.subtotal).toBe(36);
+    expect(parsed.data.total).toBe(41);
+    expect(Array.isArray(parsed.data.items)).toBe(true);
+  });
+
+  it('cart remove shows updated cart', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { removeFromCart } = await import('../services/cart.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(removeFromCart).mockResolvedValue(emptyCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'remove', '1001', '--restaurant', 'rest-123']);
+
+    // Empty cart after remove should show "Cart is empty."
+    expect(capturedStdout).toContain('Cart is empty.');
+    expect(removeFromCart).toHaveBeenCalledWith(expect.anything(), 'rest-123', '1001');
+  });
+
+  it('cart clear confirms empty cart', async () => {
+    const { requireAuth } = await import('../auth/session.js');
+    const { clearCart } = await import('../services/cart.js');
+    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
+    vi.mocked(clearCart).mockResolvedValue(emptyCartSummary);
+
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'clear', '--restaurant', 'rest-123']);
+
+    // Should confirm cart cleared on stderr
+    expect(capturedStderr).toContain('Cart cleared.');
+    expect(clearCart).toHaveBeenCalledWith(expect.anything(), 'rest-123');
   });
 });
