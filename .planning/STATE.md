@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-03-16T23:16:03.362Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-03-16T23:19:30.820Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
   percent: 0
 ---
 
@@ -62,6 +62,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 03-menu-and-cart P02 | 2min | 1 tasks | 2 files |
 | Phase 03-menu-and-cart P03 | 3min | 2 tasks | 3 files |
 | Phase 04-ordering-and-tracking P01 | 2min | 2 tasks | 4 files |
+| Phase 04-ordering-and-tracking P02 | 8min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -100,6 +101,9 @@ Recent decisions affecting current work:
 - [Phase 04-ordering-and-tracking]: OrderStatusSchema uses z.string() for status (not enum) — 'unknown' is valid immediately after placement per Pitfall 4
 - [Phase 04-ordering-and-tracking]: orderPlace and orderStatus endpoint paths are LOW confidence placeholders — one-line replacement when live interception confirms real paths
 - [Phase 04-ordering-and-tracking]: OrderPlaceParams includes optional checkoutToken for future CSRF-equivalent token support per Pitfall 1
+- [Phase 04-ordering-and-tracking]: Order place without --confirm exits code 0 (dry-run is normal flow, not error state)
+- [Phase 04-ordering-and-tracking]: Address guard runs synchronously before requireAuth to fail fast without network call
+- [Phase 04-ordering-and-tracking]: WARNING about real order written to stderr so --json stdout stays parseable for agent consumers
 
 ### Pending Todos
 
@@ -112,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T23:16:03.360Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-03-16T23:19:28.167Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Infrastructure** - HTTP client, auth/session, mtgsig signing, output formatter, rate limiting (completed 2026-03-16)
 - [x] **Phase 2: Restaurant Discovery** - Address listing, restaurant search with filters, restaurant details and comparison (completed 2026-03-16)
 - [x] **Phase 3: Menu and Cart** - Full menu browsing, add/view/remove/clear cart (completed 2026-03-16)
-- [ ] **Phase 4: Ordering and Tracking** - Place order, track status, dry-run guard
+- [x] **Phase 4: Ordering and Tracking** - Place order, track status, dry-run guard (completed 2026-03-16)
 - [ ] **Phase 5: Agent Polish** - Reorder from history, coupon application, session auto-refresh
 
 ## Phase Details
@@ -78,7 +78,7 @@ Plans:
   1. User can preview an order with `--dry-run` to see the full order payload (address, items, total, payment method) without submitting it
   2. User can place an order by specifying a saved address ID and the CLI requires an explicit `--confirm` flag before submitting — no accidental orders
   3. User can track order status with `mt order status <order-id>` and see state transitions (confirmed, preparing, picked up, delivered) with estimated delivery time
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
 Plans:
 - [ ] 04-01-PLAN.md — Order Zod schemas, endpoint constants, order service (placeOrder + getOrderStatus) with nock tests (ORDR-01, ORDR-02, ORDR-03)
@@ -103,5 +103,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
 | 2. Restaurant Discovery | 4/4 | Complete    | 2026-03-16 |
 | 3. Menu and Cart | 3/3 | Complete    | 2026-03-16 |
-| 4. Ordering and Tracking | 1/2 | In Progress|  |
+| 4. Ordering and Tracking | 2/2 | Complete   | 2026-03-16 |
 | 5. Agent Polish | 0/TBD | Not started | - |
