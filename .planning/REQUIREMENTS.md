@@ -38,9 +38,9 @@
 
 ### Ordering & Tracking
 
-- [ ] **ORDR-01**: User can place an order (cart → selected address → existing payment method)
-- [ ] **ORDR-02**: User can track order status with state transitions (confirmed → preparing → picked up → delivered)
-- [ ] **ORDR-03**: User can preview order with --dry-run flag without actually submitting
+- [x] **ORDR-01**: User can place an order (cart → selected address → existing payment method)
+- [x] **ORDR-02**: User can track order status with state transitions (confirmed → preparing → picked up → delivered)
+- [x] **ORDR-03**: User can preview order with --dry-run flag without actually submitting
 - [ ] **ORDR-04**: User can reorder from order history
 - [ ] **ORDR-05**: User can apply coupon/promotion code to an order
 
@@ -92,9 +92,9 @@
 | CART-02 | Phase 3 | Complete |
 | CART-03 | Phase 3 | Complete |
 | CART-04 | Phase 3 | Complete |
-| ORDR-01 | Phase 4 | Pending |
-| ORDR-02 | Phase 4 | Pending |
-| ORDR-03 | Phase 4 | Pending |
+| ORDR-01 | Phase 4 | Complete |
+| ORDR-02 | Phase 4 | Complete |
+| ORDR-03 | Phase 4 | Complete |
 | ORDR-04 | Phase 5 | Pending |
 | ORDR-05 | Phase 5 | Pending |
 

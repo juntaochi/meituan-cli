@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-03-16T22:58:03.331Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-03-16T23:16:03.362Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
   completed_phases: 3
-  total_plans: 10
-  completed_plans: 10
+  total_plans: 12
+  completed_plans: 11
   percent: 0
 ---
 
@@ -61,6 +61,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 03-menu-and-cart P01 | 2min | 2 tasks | 4 files |
 | Phase 03-menu-and-cart P02 | 2min | 1 tasks | 2 files |
 | Phase 03-menu-and-cart P03 | 3min | 2 tasks | 3 files |
+| Phase 04-ordering-and-tracking P01 | 2min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -96,6 +97,9 @@ Recent decisions affecting current work:
 - [Phase 03-menu-and-cart]: renderMenu/renderCartSummary use local render interfaces (RenderMenuCategory, RenderCartData) to keep output layer decoupled from API types
 - [Phase 03-menu-and-cart]: Cart add guards active address synchronously before any HTTP call; errors immediately with helpful message if no address set
 - [Phase 03-menu-and-cart]: --restaurant is a required option (not positional) on all cart subcommands for explicit restaurant scoping
+- [Phase 04-ordering-and-tracking]: OrderStatusSchema uses z.string() for status (not enum) — 'unknown' is valid immediately after placement per Pitfall 4
+- [Phase 04-ordering-and-tracking]: orderPlace and orderStatus endpoint paths are LOW confidence placeholders — one-line replacement when live interception confirms real paths
+- [Phase 04-ordering-and-tracking]: OrderPlaceParams includes optional checkoutToken for future CSRF-equivalent token support per Pitfall 1
 
 ### Pending Todos
 
@@ -108,6 +112,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T22:58:03.330Z
-Stopped at: Completed 03-03-PLAN.md
+Last session: 2026-03-16T23:16:03.360Z
+Stopped at: Completed 04-01-PLAN.md
 Resume file: None
