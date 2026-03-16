@@ -46,7 +46,7 @@ Plans:
   2. User can search nearby restaurants by keyword and cuisine type and see results filtered by rating, price, and delivery time without manual pagination
   3. User can view full restaurant details — name, rating, delivery fee, minimum order, estimated delivery time — for any result
   4. User can compare multiple restaurants side-by-side (e.g., top 3 Thai places ranked by rating) in a single command
-**Plans:** 4 plans
+**Plans:** 1/4 plans executed
 
 Plans:
 - [ ] 02-01-PLAN.md — Shared contracts (Zod schemas, endpoints, config) + address service (DISC-01, DISC-02)
@@ -92,7 +92,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Infrastructure | 3/3 | Complete    | 2026-03-16 |
-| 2. Restaurant Discovery | 0/4 | Planned | - |
+| 2. Restaurant Discovery | 1/4 | In Progress|  |
 | 3. Menu and Cart | 0/TBD | Not started | - |
 | 4. Ordering and Tracking | 0/TBD | Not started | - |
 | 5. Agent Polish | 0/TBD | Not started | - |

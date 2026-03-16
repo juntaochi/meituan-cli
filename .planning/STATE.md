@@ -1,0 +1,94 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+status: executing
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-03-16T22:17:13.433Z"
+last_activity: 2026-03-17 — Completed Plan 01-01 (scaffold + formatter + config)
+progress:
+  total_phases: 5
+  completed_phases: 1
+  total_plans: 7
+  completed_plans: 4
+  percent: 0
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (updated 2026-03-17)
+
+**Core value:** An AI agent can complete a full food delivery workflow — from searching nearby restaurants to placing an order — entirely through CLI commands.
+**Current focus:** Phase 2 — Restaurant Discovery
+
+## Current Position
+
+Phase: 2 of 5 (Restaurant Discovery)
+Plan: 1 of 4 completed in current phase
+Status: In progress
+Last activity: 2026-03-17 — Completed Plan 02-01 (shared contracts + address service)
+
+Progress: [░░░░░░░░░░] 0%
+
+## Performance Metrics
+
+**Velocity:**
+- Total plans completed: 0
+- Average duration: —
+- Total execution time: —
+
+**By Phase:**
+
+| Phase | Plans | Total | Avg/Plan |
+|-------|-------|-------|----------|
+| - | - | - | - |
+
+**Recent Trend:**
+- Last 5 plans: —
+- Trend: —
+
+*Updated after each plan completion*
+
+| Phase 01-infrastructure P01 | 7min | 3 tasks | 13 files |
+| Phase 01-infrastructure P01 | 7 | 3 tasks | 13 files |
+| Phase 01-infrastructure P03 | 7min | 2 tasks | 7 files |
+| Phase 02-restaurant-discovery P01 | 6min | 2 tasks | 6 files |
+
+## Accumulated Context
+
+### Decisions
+
+Decisions are logged in PROJECT.md Key Decisions table.
+Recent decisions affecting current work:
+
+- [Init]: TypeScript + Node 22 LTS, commander 14, got 14, @napi-rs/keyring — see PROJECT.md
+- [Init]: Reverse API approach (no browser automation), dual human+JSON output
+- [Phase 01-infrastructure]: Vitest v4 constructor mocks must use function(){} syntax (not arrow) to support new operator
+- [Phase 01-infrastructure]: requireAuth() defers session expiry to HTTP client afterResponse hook (Plan 03) — only checks token existence
+- [Phase 01-01]: All output routed through process.stdout.write/stderr.write; ESLint no-console rule enforced; never use console.log
+- [Phase 01-01]: process.exitCode = 1 pattern (not process.exit()) to prevent truncating async writes per AGNT-04
+- [Phase 01-01]: JSON envelope uses schema_version='1' string, ok/data/error shape for AGNT-02/03
+- [Phase 01-01]: Device fingerprint (deviceId, dfpid) generated once via randomUUID(), persisted in conf per AUTH-03
+- [Phase 01-infrastructure]: got wraps errors thrown in afterResponse hooks in RequestError (cause=AuthError); tests use toSatisfy() to handle both direct and wrapped throws
+- [Phase 01-infrastructure]: optsWithGlobals() cast to GlobalOpts interface for --json access in subcommands (extra-typings doesn't infer parent options)
+- [Phase 01-infrastructure]: commander .exitOverride() in tests prevents process.exit() from stopping test runner
+- [Phase 02-restaurant-discovery]: Endpoint paths are LOW confidence placeholders per RESEARCH.md — designed for one-line replacement once live traffic interception confirms real paths
+- [Phase 02-restaurant-discovery]: id fields use z.union([z.string(), z.number()]).transform(String) to handle Meituan's inconsistent ID typing
+- [Phase 02-restaurant-discovery]: Full address context (id, label, lat, lng, cityId) stored in config so subsequent commands can operate without re-fetching
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- [Phase 1]: mtgsig implementation is the critical path risk — requires live traffic interception (mitmproxy/Charles) to determine exact H5guard.js inputs and version. Plan for 1-3 days of reverse engineering before any CLI commands function.
+- [Phase 4]: Order placement may require additional CSRF-equivalent tokens beyond mtgsig — needs interception of a real checkout flow before Phase 4 planning begins.
+
+## Session Continuity
+
+Last session: 2026-03-16T22:17:13.432Z
+Stopped at: Completed 02-01-PLAN.md
+Resume file: None
