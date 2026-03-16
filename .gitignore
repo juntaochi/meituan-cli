@@ -1,1 +1,6 @@
 .planning/
+node_modules/
+dist/
+*.js.map
+.DS_Store
+coverage/
