@@ -5,8 +5,10 @@ import { StubSigner } from '../signing/stub.js';
 import { fetchAddresses, setActiveAddress, getActiveAddress } from '../services/address.js';
 import { searchRestaurants, getRestaurantDetail } from '../services/restaurant.js';
 import type { SearchParams, Restaurant } from '../services/restaurant.js';
+import { getRestaurantMenu } from '../services/menu.js';
+import { addToCart, getCart, removeFromCart, clearCart } from '../services/cart.js';
 import { format, formatError } from '../output/formatter.js';
-import { renderTable, renderKeyValue } from '../output/table.js';
+import { renderTable, renderKeyValue, renderMenu, renderCartSummary } from '../output/table.js';
 
 interface GlobalOpts {
   json?: boolean;
@@ -18,6 +20,8 @@ export function buildWaimaiCommand(): Command {
   waimai.addCommand(buildSearchCommand());
   waimai.addCommand(buildDetailCommand());
   waimai.addCommand(buildCompareCommand());
+  waimai.addCommand(buildMenuCommand());
+  waimai.addCommand(buildCartCommand());
   return waimai;
 }
 
@@ -239,6 +243,151 @@ function buildCompareCommand(): Command<any, any, any> {
             return [metric, ...cells];
           });
           process.stdout.write(renderTable(headers, rows) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildMenuCommand(): Command<any, any, any> {
+  return new Command('menu')
+    .argument('<restaurant-id>', 'Restaurant ID to browse menu')
+    .description('Browse restaurant menu (items grouped by category)')
+    .action(async (restaurantId, _opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const categories = await getRestaurantMenu(client, restaurantId);
+
+        if (globalOpts.json) {
+          format({ categories }, { json: true });
+        } else {
+          if (categories.length === 0) {
+            process.stderr.write('No menu categories found -- check endpoint configuration.\n');
+            return;
+          }
+          process.stdout.write(renderMenu(categories) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+function buildCartCommand(): Command {
+  const cart = new Command('cart').description('Manage food delivery cart');
+  cart.addCommand(buildCartAddCommand());
+  cart.addCommand(buildCartViewCommand());
+  cart.addCommand(buildCartRemoveCommand());
+  cart.addCommand(buildCartClearCommand());
+  return cart;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCartAddCommand(): Command<any, any, any> {
+  return new Command('add')
+    .argument('<item-id>', 'Menu item ID (from mt waimai menu)')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .option('--qty <n>', 'Quantity (default: 1)', parseInt)
+    .description('Add item to cart')
+    .action(async (itemId, opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const activeAddr = getActiveAddress();
+        if (!activeAddr) {
+          formatError('No active address set. Run: mt waimai address list, then: mt waimai address set <label>', { json: globalOpts.json });
+          return;
+        }
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const cartResult = await addToCart(client, {
+          restaurantId: opts.restaurant,
+          itemId,
+          qty: opts.qty ?? 1,
+          addressId: activeAddr.id,
+        });
+
+        if (globalOpts.json) {
+          format(cartResult, { json: true });
+        } else {
+          process.stdout.write(renderCartSummary(cartResult) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCartViewCommand(): Command<any, any, any> {
+  return new Command('view')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .description('View current cart contents')
+    .action(async (opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const cartResult = await getCart(client, opts.restaurant);
+
+        if (globalOpts.json) {
+          format(cartResult, { json: true });
+        } else {
+          process.stdout.write(renderCartSummary(cartResult) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCartRemoveCommand(): Command<any, any, any> {
+  return new Command('remove')
+    .argument('<item-id>', 'Menu item ID to remove')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .description('Remove item from cart')
+    .action(async (itemId, opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const cartResult = await removeFromCart(client, opts.restaurant, itemId);
+
+        if (globalOpts.json) {
+          format(cartResult, { json: true });
+        } else {
+          process.stdout.write(renderCartSummary(cartResult) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildCartClearCommand(): Command<any, any, any> {
+  return new Command('clear')
+    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .description('Clear entire cart')
+    .action(async (opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const cartResult = await clearCart(client, opts.restaurant);
+
+        if (globalOpts.json) {
+          format(cartResult, { json: true });
+        } else {
+          if (cartResult.items.length === 0) {
+            process.stderr.write('Cart cleared.\n');
+          } else {
+            process.stdout.write(renderCartSummary(cartResult) + '\n');
+          }
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
