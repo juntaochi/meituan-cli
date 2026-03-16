@@ -3,8 +3,10 @@ import { requireAuth } from '../auth/session.js';
 import { createHttpClient } from '../client/http.js';
 import { StubSigner } from '../signing/stub.js';
 import { fetchAddresses, setActiveAddress, getActiveAddress } from '../services/address.js';
+import { searchRestaurants, getRestaurantDetail } from '../services/restaurant.js';
+import type { SearchParams, Restaurant } from '../services/restaurant.js';
 import { format, formatError } from '../output/formatter.js';
-import { renderTable } from '../output/table.js';
+import { renderTable, renderKeyValue } from '../output/table.js';
 
 interface GlobalOpts {
   json?: boolean;
@@ -13,6 +15,8 @@ interface GlobalOpts {
 export function buildWaimaiCommand(): Command {
   const waimai = new Command('waimai').description('Food delivery commands');
   waimai.addCommand(buildAddressCommand());
+  waimai.addCommand(buildSearchCommand());
+  waimai.addCommand(buildDetailCommand());
   return waimai;
 }
 
@@ -78,4 +82,107 @@ function buildAddressCommand(): Command {
     });
 
   return address;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildSearchCommand(): Command<any, any, any> {
+  return new Command('search')
+    .argument('<keyword>', 'Search keyword (e.g., "火锅", "pizza")')
+    .description('Search nearby restaurants by keyword')
+    .option('--sort <order>', 'Sort results: rating, price, delivery_time')
+    .option('--min-rating <n>', 'Minimum restaurant rating', parseFloat)
+    .option('--max-delivery-fee <n>', 'Maximum delivery fee in yuan', parseFloat)
+    .option('--page <n>', 'Page number (default: 1)', parseInt)
+    .option('--limit <n>', 'Results per page (default: 20)', parseInt)
+    .option('--all', 'Fetch all pages sequentially (slow, respects rate limiting)')
+    .action(async (keyword, opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const activeAddr = getActiveAddress();
+        if (!activeAddr) {
+          formatError('No active address set. Run: mt waimai address list, then: mt waimai address set <label>', { json: globalOpts.json });
+          return;
+        }
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+
+        const baseParams: SearchParams = {
+          keyword,
+          lat: activeAddr.lat,
+          lng: activeAddr.lng,
+          cityId: activeAddr.cityId,
+          page: opts.page,
+          limit: opts.limit,
+          sort: opts.sort as SearchParams['sort'],
+          minRating: opts.minRating,
+          maxDeliveryFee: opts.maxDeliveryFee,
+        };
+
+        let allResults: Restaurant[] = [];
+        if (opts.all) {
+          let page = 1;
+          const limit = opts.limit ?? 20;
+          while (true) {
+            const results = await searchRestaurants(client, { ...baseParams, page, limit });
+            if (results.length === 0) break;
+            allResults.push(...results);
+            page++;
+          }
+        } else {
+          allResults = await searchRestaurants(client, baseParams);
+        }
+
+        if (globalOpts.json) {
+          format(allResults, { json: true });
+        } else {
+          if (allResults.length === 0) {
+            process.stderr.write('No restaurants found.\n');
+            return;
+          }
+          const headers = ['Name', 'Rating', 'Delivery Fee', 'Min Order', 'ETA (min)'];
+          const rows = allResults.map(r => [
+            r.name,
+            r.rating?.toFixed(1) ?? '-',
+            r.deliveryFee != null ? `¥${r.deliveryFee}` : '-',
+            r.minOrderAmount != null ? `¥${r.minOrderAmount}` : '-',
+            r.deliveryTime?.toString() ?? '-',
+          ]);
+          process.stdout.write(renderTable(headers, rows) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildDetailCommand(): Command<any, any, any> {
+  return new Command('detail')
+    .argument('<id>', 'Restaurant ID')
+    .description('View restaurant details')
+    .action(async (id, _opts, cmd) => {
+      const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
+      try {
+        const session = await requireAuth();
+        const client = createHttpClient(session, new StubSigner());
+        const restaurant = await getRestaurantDetail(client, id);
+
+        if (globalOpts.json) {
+          format(restaurant, { json: true });
+        } else {
+          const display: Record<string, unknown> = {
+            Name: restaurant.name,
+            ID: restaurant.id,
+            Rating: restaurant.rating?.toFixed(1) ?? '-',
+            'Delivery Fee': restaurant.deliveryFee != null ? `¥${restaurant.deliveryFee}` : '-',
+            'Min Order': restaurant.minOrderAmount != null ? `¥${restaurant.minOrderAmount}` : '-',
+            'ETA (min)': restaurant.deliveryTime?.toString() ?? '-',
+            'Distance (m)': restaurant.distance?.toString() ?? '-',
+          };
+          process.stdout.write(renderKeyValue(display) + '\n');
+        }
+      } catch (err) {
+        formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
+      }
+    });
 }

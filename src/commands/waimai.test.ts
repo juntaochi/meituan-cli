@@ -226,6 +226,7 @@ describe('waimai search and detail commands', () => {
     process.exitCode = 0;
     capturedStdout = '';
     capturedStderr = '';
+    vi.clearAllMocks();
     vi.spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
       capturedStdout += String(chunk);
       return true;
