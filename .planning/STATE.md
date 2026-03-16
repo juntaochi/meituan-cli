@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-03-16T23:31:47.092Z"
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-03-16T23:35:35.199Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 14
-  completed_plans: 13
+  completed_plans: 14
   percent: 0
 ---
 
@@ -64,6 +64,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04-ordering-and-tracking P01 | 2min | 2 tasks | 4 files |
 | Phase 04-ordering-and-tracking P02 | 8min | 2 tasks | 3 files |
 | Phase 05-agent-polish P01 | 228s | 2 tasks | 6 files |
+| Phase 05-agent-polish P02 | 3min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -108,6 +109,8 @@ Recent decisions affecting current work:
 - [Phase 05-agent-polish]: orderHistory endpoint path 'waimai/order/detail' is LOW confidence placeholder — one-line replacement when live interception confirms real path
 - [Phase 05-agent-polish]: reorderFromHistory catches individual addToCart failures per item — failed items go to unavailable array without aborting remaining items
 - [Phase 05-agent-polish]: Address guard runs synchronously before requireAuth in reorder command — fail fast without network call, matching cart add and order place pattern
+- [Phase 05-agent-polish]: CouponResultSchema uses .passthrough() consistent with all other Phase 5 response schemas — forward compatible with unknown API fields
+- [Phase 05-agent-polish]: couponApply endpoint path 'waimai/coupon/apply' is LOW confidence placeholder — one-line replacement when live interception confirms real path
 
 ### Pending Todos
 
@@ -120,6 +123,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T23:31:47.090Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-03-16T23:35:35.197Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None

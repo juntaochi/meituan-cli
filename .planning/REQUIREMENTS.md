@@ -42,7 +42,7 @@
 - [x] **ORDR-02**: User can track order status with state transitions (confirmed → preparing → picked up → delivered)
 - [x] **ORDR-03**: User can preview order with --dry-run flag without actually submitting
 - [x] **ORDR-04**: User can reorder from order history
-- [ ] **ORDR-05**: User can apply coupon/promotion code to an order
+- [x] **ORDR-05**: User can apply coupon/promotion code to an order
 
 ## v2 Requirements
 
@@ -96,7 +96,7 @@
 | ORDR-02 | Phase 4 | Complete |
 | ORDR-03 | Phase 4 | Complete |
 | ORDR-04 | Phase 5 | Complete |
-| ORDR-05 | Phase 5 | Pending |
+| ORDR-05 | Phase 5 | Complete |
 
 **Coverage:**
 - v1 requirements: 24 total
