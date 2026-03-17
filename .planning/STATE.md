@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-03-17)
 Phase: 2 of 5 (Restaurant Discovery)
 Plan: 2 of 4 completed in current phase
 Status: In progress
-Last activity: 2026-03-17 - Completed quick task 260317-oe1: Support full cookie string in auth system
+Last activity: 2026-03-18 - Completed quick task 260317-w01: Production hardening (stealth plugin, storageState, IP warning)
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -65,6 +65,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 04-ordering-and-tracking P02 | 8min | 2 tasks | 3 files |
 | Phase 05-agent-polish P01 | 228s | 2 tasks | 6 files |
 | Phase 05-agent-polish P02 | 3min | 2 tasks | 6 files |
+| Quick 260317-w01 | 8min | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -117,6 +118,10 @@ Recent decisions affecting current work:
 - [Phase quick-rc9]: cartRemove/cartClear removed — research confirmed nonexistent; all cart ops go through calculateprice
 - [Phase quick-rc9]: getOrderStatus switched from GET to POST with form-encoded body (optimus_code, uuid) matching RESEARCH.md Section 9
 - [Phase quick-rc9]: getRestaurantMenu returns real category names from tag.name (e.g. 招牌菜, 配菜) instead of raw tag IDs
+- [Phase quick-w01]: Stealth plugin registered via async registerStealth() guard function (not top-level await) for reliable mocking and lazy initialization
+- [Phase quick-w01]: storageState saved to ~/.config/meituan-cli/browser-state/storage-state.json (cross-platform consistent path)
+- [Phase quick-w01]: Login invalidation tests placed in separate login.test.ts to avoid mock conflicts with keyring-focused credential.test.ts
+- [Phase quick-w01]: proxy.ts deleted entirely (zero imports) rather than converted to re-export -- browser-http.ts is sole browser entry point
 
 ### Pending Todos
 
@@ -133,9 +138,10 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 260317-oe1 | Support full cookie string in auth system | 2026-03-17 | 9761380 | [260317-oe1-support-full-cookie-string-in-auth-syste](./quick/260317-oe1-support-full-cookie-string-in-auth-syste/) |
 | 260317-rc9 | Wire real Meituan API params for all services | 2026-03-17 | 419788e | [260317-rc9-wire-real-meituan-api-params-for-search-](./quick/260317-rc9-wire-real-meituan-api-params-for-search-/) |
+| 260317-w01 | Production hardening: stealth plugin, storageState, IP warning | 2026-03-18 | b4483d2 | [260317-w01-production-hardening-stealth-plugin-pers](./quick/260317-w01-production-hardening-stealth-plugin-pers/) |
 
 ## Session Continuity
 
-Last session: 2026-03-17T12:57:43Z
-Stopped at: Completed quick/260317-rc9-PLAN.md
+Last session: 2026-03-17T16:17:22Z
+Stopped at: Completed quick/260317-w01-PLAN.md
 Resume file: None
