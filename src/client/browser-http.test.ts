@@ -133,8 +133,8 @@ describe('browser-http', () => {
     expect(mockLaunch).toHaveBeenCalled();
 
     // Warning should be written to stderr
-    const stderrCalls = stderrSpy.mock.calls.map((c) => String(c[0]));
-    expect(stderrCalls.some((msg) => msg.includes('stealth'))).toBe(true);
+    const stderrCalls = stderrSpy.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(stderrCalls.some((msg: string) => msg.includes('stealth'))).toBe(true);
   });
 
   it('when storage-state.json exists, browser.newContext() is called with storageState option', async () => {
@@ -263,8 +263,8 @@ describe('browser-http', () => {
     const client = mod.createBrowserClient(mockSession);
     await client.post('test').json();
 
-    const stderrCalls = stderrSpy.mock.calls.map((c) => String(c[0]));
-    expect(stderrCalls.some((msg) => msg.toLowerCase().includes('residential') || msg.toLowerCase().includes('ip'))).toBe(true);
+    const stderrCalls = stderrSpy.mock.calls.map((c: unknown[]) => String(c[0]));
+    expect(stderrCalls.some((msg: string) => msg.toLowerCase().includes('residential') || msg.toLowerCase().includes('ip'))).toBe(true);
   });
 
   it('second ensurePage() call reuses cached page (no duplicate warning, no duplicate launch)', async () => {

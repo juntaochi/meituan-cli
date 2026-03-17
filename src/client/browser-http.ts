@@ -2,27 +2,68 @@
  * Browser-based HTTP client for Meituan API endpoints that require mtgsig.
  * Uses Playwright page.evaluate(fetch(...)) so H5guard.js transparently signs requests.
  *
+ * Enhanced with:
+ * - Stealth plugin (playwright-extra) to evade bot detection
+ * - storageState persistence for faster warm starts
+ * - IP awareness warning for datacenter/VPS users
+ *
  * Usage: same interface as the got-based client — services call client.post(endpoint, {body}).json()
  */
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium } from 'playwright-extra';
+import type { Browser, BrowserContext, Page } from 'playwright';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { commonQueryParams, MEITUAN_BASE_URL } from './endpoints.js';
 import type { Session } from '../types/index.js';
 import { AuthError } from '../types/index.js';
 import { SESSION_EXPIRED_CODES } from './types.js';
 import type { ApiClient } from './api-client.js';
 
+const BROWSER_STATE_DIR = join(homedir(), '.config', 'meituan-cli', 'browser-state');
+export const STORAGE_STATE_FILE = join(BROWSER_STATE_DIR, 'storage-state.json');
+
+// Register stealth plugin at module level with graceful fallback
+let _stealthRegistered = false;
+async function registerStealth(): Promise<void> {
+  if (_stealthRegistered) return;
+  _stealthRegistered = true;
+  try {
+    const StealthPlugin = (await import('puppeteer-extra-plugin-stealth')).default;
+    chromium.use(StealthPlugin());
+  } catch {
+    process.stderr.write('Warning: stealth plugin not available, continuing without it\n');
+  }
+}
+
 let browser: Browser | null = null;
+let context: BrowserContext | null = null;
 let page: Page | null = null;
 let initialized = false;
 
 async function ensurePage(session: Session): Promise<Page> {
   if (page && initialized) return page;
 
-  process.stderr.write('Starting browser proxy (first request may be slow)...\n');
-  browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ userAgent: session.userAgent });
+  // Register stealth before launch
+  await registerStealth();
 
-  // Parse and set cookies
+  process.stderr.write('Starting browser proxy (first request may be slow)...\n');
+
+  // IP awareness warning (once per session)
+  process.stderr.write(
+    'Tip: For best results with Meituan, run from a residential IP (not VPS/datacenter).\n',
+  );
+
+  browser = await chromium.launch({ headless: true });
+
+  // Build context options -- restore storageState if available
+  const contextOpts: Record<string, unknown> = { userAgent: session.userAgent };
+  if (existsSync(STORAGE_STATE_FILE)) {
+    contextOpts.storageState = STORAGE_STATE_FILE;
+  }
+  context = await browser.newContext(contextOpts);
+
+  // Always set fresh cookies from session (overrides any stale ones from storageState)
   const cookiePairs = session.cookieString.replace(/[\r\n]+\s*/g, '').split(/;\s*/);
   const cookies = cookiePairs
     .filter((p) => /^[\x20-\x7E]+$/.test(p) && p.includes('='))
@@ -34,6 +75,11 @@ async function ensurePage(session: Session): Promise<Page> {
 
   page = await context.newPage();
   await page.goto('https://h5.waimai.meituan.com/', { waitUntil: 'networkidle', timeout: 30000 });
+
+  // Save state for next run (localStorage from H5guard, etc.)
+  mkdirSync(BROWSER_STATE_DIR, { recursive: true });
+  await context.storageState({ path: STORAGE_STATE_FILE });
+
   initialized = true;
   process.stderr.write('Browser proxy ready.\n');
   return page;
@@ -108,6 +154,7 @@ export async function closeBrowser(): Promise<void> {
   if (browser) {
     await browser.close();
     browser = null;
+    context = null;
     page = null;
     initialized = false;
   }
