@@ -1,178 +1,280 @@
 // NEVER call real cart endpoints in tests -- cart mutations touch real money
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import nock from 'nock';
 import got from 'got';
 import { MEITUAN_BASE_URL } from '../client/endpoints.js';
 
+// Mock config module to provide deviceId and active address coords
+vi.mock('../config/config.js', () => {
+  const store: Record<string, unknown> = {
+    deviceId: 'test-device-id',
+    activeAddressId: 'test-addr',
+    activeAddressLabel: 'Test',
+    activeAddressLat: 22.719432,
+    activeAddressLng: 113.827272,
+    activeAddressCityId: 0,
+  };
+  return {
+    config: {
+      get: vi.fn(function (key: string) {
+        return store[key];
+      }),
+      set: vi.fn(function (key: string, val: unknown) {
+        store[key] = val;
+      }),
+    },
+  };
+});
+
 const testClient = got.extend({ prefixUrl: MEITUAN_BASE_URL });
 
-const RESTAURANT_ID = '123';
-const ADDRESS_ID = 'addr-1';
-const TEST_ITEM = { itemId: '1001', name: '宫保鸡丁盖饭', qty: 2, unitPrice: 18 };
-const CART_SUMMARY = { items: [TEST_ITEM], subtotal: 36, deliveryFee: 5, total: 41 };
-const EMPTY_CART = { items: [], subtotal: 0, deliveryFee: 0, total: 0 };
+const POI_ID_STR = 'XdQDZJJ1ULqs';
 
 describe('addToCart', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     nock.cleanAll();
+    // Reset cart state between tests
+    const { _resetCartState } = await import('./cart.js');
+    _resetCartState();
   });
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  it('sends POST with restaurantId, itemId, qty, addressId and returns CartSummary', async () => {
+  it('sends POST to calculateprice with form-encoded body containing data JSON and returns CartSummary', async () => {
     const { addToCart } = await import('./cart.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', {
-        restaurantId: RESTAURANT_ID,
-        itemId: '1001',
-        qty: 2,
-        addressId: ADDRESS_ID,
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/, (body: Record<string, string>) => {
+        // nock parses URL-encoded body into an object — check "data" key and location params exist
+        return 'data' in body && 'wm_latitude' in body;
       })
-      .reply(200, { code: 0, data: CART_SUMMARY });
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 28,
+          cart_info: [{
+            product_list: [
+              { spu_id: 22596075214, sku_id: 41385892185, name: '清远鸡半斤', origin_price: 28, count: 1, spec: '(约250克)', tag: '1310161787' },
+            ],
+          }],
+        },
+      });
 
     const result = await addToCart(testClient, {
-      restaurantId: RESTAURANT_ID,
-      itemId: '1001',
-      qty: 2,
-      addressId: ADDRESS_ID,
+      poiIdStr: POI_ID_STR,
+      spuId: 22596075214,
+      skuId: 41385892185,
+      name: '清远鸡半斤',
+      price: 28,
+      count: 1,
+      spec: '(约250克)',
+      tag: '1310161787',
     });
 
     expect(result.items).toHaveLength(1);
-    expect(result.items[0]?.itemId).toBe('1001');
-    expect(result.items[0]?.name).toBe('宫保鸡丁盖饭');
-    expect(result.subtotal).toBe(36);
-    expect(result.deliveryFee).toBe(5);
-    expect(result.total).toBe(41);
+    expect(result.items[0]?.itemId).toBe('22596075214');
+    expect(result.items[0]?.name).toBe('清远鸡半斤');
+    expect(result.items[0]?.qty).toBe(1);
+    expect(result.items[0]?.unitPrice).toBe(28);
+    expect(result.total).toBe(28);
     expect(nock.isDone()).toBe(true);
+  });
+
+  it('increases count when adding same item again', async () => {
+    const { addToCart } = await import('./cart.js');
+
+    // First add
+    nock(MEITUAN_BASE_URL)
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 28,
+          cart_info: [{ product_list: [{ spu_id: 100, sku_id: 200, name: 'Item', origin_price: 28, count: 1 }] }],
+        },
+      });
+
+    await addToCart(testClient, {
+      poiIdStr: POI_ID_STR,
+      spuId: 100,
+      skuId: 200,
+      name: 'Item',
+      price: 28,
+      count: 1,
+    });
+
+    // Second add (same item)
+    nock(MEITUAN_BASE_URL)
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 56,
+          cart_info: [{ product_list: [{ spu_id: 100, sku_id: 200, name: 'Item', origin_price: 28, count: 2 }] }],
+        },
+      });
+
+    const result = await addToCart(testClient, {
+      poiIdStr: POI_ID_STR,
+      spuId: 100,
+      skuId: 200,
+      name: 'Item',
+      price: 28,
+      count: 1,
+    });
+
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.qty).toBe(2);
+    expect(result.total).toBe(56);
   });
 
   it('throws on non-zero API code with error message', async () => {
     const { addToCart } = await import('./cart.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', {
-        restaurantId: RESTAURANT_ID,
-        itemId: '1001',
-        qty: 2,
-        addressId: ADDRESS_ID,
-      })
-      .reply(200, { code: 5001, msg: '加购失败，请重试' });
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, { code: 5001, msg: '计算价格失败' });
 
     await expect(
       addToCart(testClient, {
-        restaurantId: RESTAURANT_ID,
-        itemId: '1001',
-        qty: 2,
-        addressId: ADDRESS_ID,
+        poiIdStr: POI_ID_STR,
+        spuId: 100,
+        skuId: 200,
+        name: 'Item',
+        price: 28,
+        count: 1,
       })
-    ).rejects.toThrow('加购失败，请重试');
+    ).rejects.toThrow('计算价格失败');
   });
 });
 
 describe('getCart', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     nock.cleanAll();
+    const { _resetCartState } = await import('./cart.js');
+    _resetCartState();
   });
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  it('sends GET to /waimai/cart/detail?restaurantId and returns CartSummary with items/subtotal/deliveryFee/total', async () => {
+  it('returns empty cart when no items have been added', async () => {
     const { getCart } = await import('./cart.js');
 
-    nock(MEITUAN_BASE_URL)
-      .get('/waimai/cart/detail')
-      .query({ restaurantId: RESTAURANT_ID })
-      .reply(200, { code: 0, data: CART_SUMMARY });
-
-    const result = await getCart(testClient, RESTAURANT_ID);
-
-    expect(result.items).toHaveLength(1);
-    expect(result.subtotal).toBe(36);
-    expect(result.deliveryFee).toBe(5);
-    expect(result.total).toBe(41);
-    expect(nock.isDone()).toBe(true);
-  });
-
-  it('returns empty cart (items:[], subtotal:0, deliveryFee:0, total:0) when data missing', async () => {
-    const { getCart } = await import('./cart.js');
-
-    nock(MEITUAN_BASE_URL)
-      .get('/waimai/cart/detail')
-      .query({ restaurantId: RESTAURANT_ID })
-      .reply(200, { code: 0 });
-
-    const result = await getCart(testClient, RESTAURANT_ID);
+    const result = await getCart(testClient, POI_ID_STR);
 
     expect(result.items).toEqual([]);
     expect(result.subtotal).toBe(0);
     expect(result.deliveryFee).toBe(0);
     expect(result.total).toBe(0);
+  });
+
+  it('returns cart with items after addToCart', async () => {
+    const { addToCart, getCart } = await import('./cart.js');
+
+    // Add an item first
+    nock(MEITUAN_BASE_URL)
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 28,
+          cart_info: [{ product_list: [{ spu_id: 100, sku_id: 200, name: 'Item', origin_price: 28, count: 1 }] }],
+        },
+      });
+
+    await addToCart(testClient, {
+      poiIdStr: POI_ID_STR,
+      spuId: 100,
+      skuId: 200,
+      name: 'Item',
+      price: 28,
+      count: 1,
+    });
+
+    // Now get cart
+    nock(MEITUAN_BASE_URL)
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 28,
+          cart_info: [{ product_list: [{ spu_id: 100, sku_id: 200, name: 'Item', origin_price: 28, count: 1 }] }],
+        },
+      });
+
+    const result = await getCart(testClient, POI_ID_STR);
+
+    expect(result.items).toHaveLength(1);
+    expect(result.total).toBe(28);
   });
 });
 
 describe('removeFromCart', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     nock.cleanAll();
+    const { _resetCartState } = await import('./cart.js');
+    _resetCartState();
   });
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  it('sends POST to /waimai/cart/remove with {restaurantId, itemId} and returns updated CartSummary', async () => {
-    const { removeFromCart } = await import('./cart.js');
+  it('removes item by spu_id and returns empty cart when last item removed', async () => {
+    const { addToCart, removeFromCart } = await import('./cart.js');
 
-    const updatedCart = { items: [], subtotal: 0, deliveryFee: 5, total: 5 };
-
+    // Add an item first
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/remove', { restaurantId: RESTAURANT_ID, itemId: '1001' })
-      .reply(200, { code: 0, data: updatedCart });
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 28,
+          cart_info: [{ product_list: [{ spu_id: 100, sku_id: 200, name: 'Item', origin_price: 28, count: 1 }] }],
+        },
+      });
 
-    const result = await removeFromCart(testClient, RESTAURANT_ID, '1001');
+    await addToCart(testClient, {
+      poiIdStr: POI_ID_STR,
+      spuId: 100,
+      skuId: 200,
+      name: 'Item',
+      price: 28,
+      count: 1,
+    });
 
-    expect(result.items).toHaveLength(0);
+    // Remove it (no API call needed when cart becomes empty)
+    const result = await removeFromCart(testClient, POI_ID_STR, '100');
+
+    expect(result.items).toEqual([]);
     expect(result.subtotal).toBe(0);
-    expect(nock.isDone()).toBe(true);
+    expect(result.total).toBe(0);
   });
 });
 
 describe('clearCart', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     nock.cleanAll();
+    const { _resetCartState } = await import('./cart.js');
+    _resetCartState();
   });
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  it('sends POST to /waimai/cart/clear with {restaurantId} and returns empty CartSummary', async () => {
+  it('clears all items and returns empty CartSummary', async () => {
     const { clearCart } = await import('./cart.js');
 
-    nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/clear', { restaurantId: RESTAURANT_ID })
-      .reply(200, { code: 0, data: EMPTY_CART });
-
-    const result = await clearCart(testClient, RESTAURANT_ID);
+    const result = await clearCart(testClient, POI_ID_STR);
 
     expect(result.items).toEqual([]);
     expect(result.subtotal).toBe(0);
     expect(result.deliveryFee).toBe(0);
     expect(result.total).toBe(0);
-    expect(nock.isDone()).toBe(true);
-  });
-
-  it('throws on non-zero API code', async () => {
-    const { clearCart } = await import('./cart.js');
-
-    nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/clear', { restaurantId: RESTAURANT_ID })
-      .reply(200, { code: 5002, msg: '清空购物车失败' });
-
-    await expect(clearCart(testClient, RESTAURANT_ID)).rejects.toThrow('清空购物车失败');
   });
 });

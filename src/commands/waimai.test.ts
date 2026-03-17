@@ -19,6 +19,7 @@ vi.mock('../services/restaurant.js', () => ({
 // Mock menu service
 vi.mock('../services/menu.js', () => ({
   getRestaurantMenu: vi.fn(),
+  getMenuItems: vi.fn(),
 }));
 
 // Mock cart service
@@ -95,8 +96,8 @@ describe('waimai address commands', () => {
   let capturedStderr: string;
 
   const sampleAddresses = [
-    { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1 },
-    { id: '2', label: '公司Office', address: '北京市海淀区中关村大街1号', latitude: 39.8, longitude: 116.3, cityId: 1 },
+    { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
+    { id: '2', label: '公司Office', address: '北京市海淀区中关村大街1号', latitude: 39.8, longitude: 116.3, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
   ];
 
   beforeEach(() => {
@@ -156,7 +157,7 @@ describe('waimai address commands', () => {
     const { requireAuth } = await import('../auth/session.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
     vi.mocked(fetchAddresses).mockResolvedValue([
-      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1 },
+      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
     ]);
 
     const program = await buildProgram();
@@ -172,7 +173,7 @@ describe('waimai address commands', () => {
     const { requireAuth } = await import('../auth/session.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
     vi.mocked(fetchAddresses).mockResolvedValue([
-      { id: '2', label: '公司Office', address: '北京市海淀区中关村大街1号', latitude: 39.8, longitude: 116.3, cityId: 1 },
+      { id: '2', label: '公司Office', address: '北京市海淀区中关村大街1号', latitude: 39.8, longitude: 116.3, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
     ]);
 
     const program = await buildProgram();
@@ -188,7 +189,7 @@ describe('waimai address commands', () => {
     const { requireAuth } = await import('../auth/session.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
     vi.mocked(fetchAddresses).mockResolvedValue([
-      { id: '42', label: '工作地点', address: '上海市浦东新区某街道', latitude: 31.2, longitude: 121.5, cityId: 2 },
+      { id: '42', label: '工作地点', address: '上海市浦东新区某街道', latitude: 31.2, longitude: 121.5, cityId: 2, name: undefined, phone: undefined, isDefault: undefined },
     ]);
 
     const program = await buildProgram();
@@ -204,7 +205,7 @@ describe('waimai address commands', () => {
     const { requireAuth } = await import('../auth/session.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
     vi.mocked(fetchAddresses).mockResolvedValue([
-      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1 },
+      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
     ]);
 
     const program = await buildProgram();
@@ -221,7 +222,7 @@ describe('waimai address commands', () => {
     const { requireAuth } = await import('../auth/session.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
     vi.mocked(fetchAddresses).mockResolvedValue([
-      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1 },
+      { id: '1', label: '家', address: '北京市朝阳区某某路1号', latitude: 39.9, longitude: 116.4, cityId: 1, name: undefined, phone: undefined, isDefault: undefined },
     ]);
     vi.mocked(setActiveAddress).mockReturnValue(undefined);
 
@@ -241,8 +242,8 @@ describe('waimai compare command', () => {
   let capturedStdout: string;
   let capturedStderr: string;
 
-  const restaurant1 = { id: '1', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: 25, distance: 500 };
-  const restaurant2 = { id: '2', name: '烧烤店B', rating: 4.2, deliveryFee: 6, minOrderAmount: 20, deliveryTime: 35, distance: 900 };
+  const restaurant1 = { id: '1', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: '25分钟', distance: '500m' };
+  const restaurant2 = { id: '2', name: '烧烤店B', rating: 4.2, deliveryFee: 6, minOrderAmount: 20, deliveryTime: '35分钟', distance: '900m' };
 
   beforeEach(() => {
     process.exitCode = 0;
@@ -346,8 +347,8 @@ describe('waimai search and detail commands', () => {
   const activeAddress = { id: 'addr-1', label: '家', lat: 39.9, lng: 116.4, cityId: 1 };
 
   const sampleRestaurants = [
-    { id: '100', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: 25, distance: 500 },
-    { id: '200', name: '火锅店B', rating: 4.5, deliveryFee: 5, minOrderAmount: 20, deliveryTime: 30, distance: 800 },
+    { id: '100', name: '火锅店A', rating: 4.8, deliveryFee: 3, minOrderAmount: 30, deliveryTime: '25分钟', distance: '1.5km' },
+    { id: '200', name: '火锅店B', rating: 4.5, deliveryFee: 5, minOrderAmount: 20, deliveryTime: '30分钟', distance: '800m' },
   ];
 
   beforeEach(() => {
@@ -402,7 +403,7 @@ describe('waimai search and detail commands', () => {
     expect(capturedStdout).toContain('Rating');
   });
 
-  it('search passes filter options to searchRestaurants', async () => {
+  it('search passes sort option to searchRestaurants', async () => {
     const { getActiveAddress } = await import('../services/address.js');
     const { requireAuth } = await import('../auth/session.js');
     const { searchRestaurants } = await import('../services/restaurant.js');
@@ -411,11 +412,11 @@ describe('waimai search and detail commands', () => {
     vi.mocked(searchRestaurants).mockResolvedValue(sampleRestaurants);
 
     const program = await buildProgram();
-    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅', '--sort', 'rating', '--min-rating', '4.5']);
+    await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅', '--sort', '1']);
 
     expect(searchRestaurants).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ sort: 'rating', minRating: 4.5 })
+      expect.objectContaining({ sort: 1 })
     );
   });
 
@@ -449,8 +450,8 @@ describe('waimai search and detail commands', () => {
     await program.parseAsync(['node', 'mt', 'waimai', 'search', '火锅', '--all']);
 
     expect(searchRestaurants).toHaveBeenCalledTimes(2);
-    expect(searchRestaurants).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ page: 1 }));
-    expect(searchRestaurants).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({ page: 2 }));
+    expect(searchRestaurants).toHaveBeenNthCalledWith(1, expect.anything(), expect.objectContaining({ page: 0 }));
+    expect(searchRestaurants).toHaveBeenNthCalledWith(2, expect.anything(), expect.objectContaining({ page: 1 }));
   });
 
   it('detail renders restaurant info', async () => {
@@ -491,8 +492,8 @@ describe('menu command', () => {
     {
       name: '主食',
       items: [
-        { id: '1001', name: '宫保鸡丁盖饭', price: 18, description: '经典川味' },
-        { id: '1002', name: '鱼香肉丝盖饭', price: 16 },
+        { id: '1001', name: '宫保鸡丁盖饭', min_price: 18, description: '经典川味', tag: 'tag1', unit: undefined, picture: undefined, month_saled: undefined, skus: undefined },
+        { id: '1002', name: '鱼香肉丝盖饭', min_price: 16, description: undefined, tag: 'tag1', unit: undefined, picture: undefined, month_saled: undefined, skus: undefined },
       ],
     },
   ];
@@ -537,7 +538,7 @@ describe('menu command', () => {
     expect(capturedStdout).toContain('18.00');
   });
 
-  it('menu command --json returns {categories: [...]} envelope', async () => {
+  it('menu command --json returns {items: [...]} envelope', async () => {
     const { requireAuth } = await import('../auth/session.js');
     const { getRestaurantMenu } = await import('../services/menu.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
@@ -549,10 +550,10 @@ describe('menu command', () => {
     const parsed = JSON.parse(capturedStdout.trim());
     expect(parsed.ok).toBe(true);
     expect(parsed.data).toBeDefined();
-    expect(parsed.data.categories).toBeDefined();
-    expect(Array.isArray(parsed.data.categories)).toBe(true);
-    expect(parsed.data.categories).toHaveLength(1);
-    expect(parsed.data.categories[0].name).toBe('主食');
+    expect(parsed.data.items).toBeDefined();
+    expect(Array.isArray(parsed.data.items)).toBe(true);
+    expect(parsed.data.items).toHaveLength(2);
+    expect(parsed.data.items[0].name).toBe('宫保鸡丁盖饭');
   });
 });
 
@@ -575,8 +576,6 @@ describe('cart commands', () => {
     deliveryFee: 0,
     total: 0,
   };
-
-  const activeAddress = { id: 'addr-1', label: 'Home', lat: 39.9, lng: 116.4, cityId: 1 };
 
   beforeEach(() => {
     process.exitCode = 0;
@@ -601,35 +600,19 @@ describe('cart commands', () => {
 
   it('cart add shows updated cart summary', async () => {
     const { requireAuth } = await import('../auth/session.js');
-    const { getActiveAddress } = await import('../services/address.js');
     const { addToCart } = await import('../services/cart.js');
     vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
-    vi.mocked(getActiveAddress).mockReturnValue(activeAddress);
     vi.mocked(addToCart).mockResolvedValue(sampleCartSummary);
 
     const program = await buildProgram();
-    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'add', '1001', '--restaurant', 'rest-123']);
+    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'add', '1001', '--restaurant', 'rest-123', '--sku', '2001', '--name', '宫保鸡丁盖饭', '--price', '18']);
 
     expect(capturedStdout).toContain('宫保鸡丁盖饭');
     expect(capturedStdout).toContain('36.00');
     expect(addToCart).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ itemId: '1001', restaurantId: 'rest-123', qty: 1, addressId: 'addr-1' })
+      expect.objectContaining({ poiIdStr: 'rest-123', spuId: 1001, skuId: 2001, name: '宫保鸡丁盖饭', price: 18, count: 1 })
     );
-  });
-
-  it('cart add without active address shows error', async () => {
-    const { requireAuth } = await import('../auth/session.js');
-    const { getActiveAddress } = await import('../services/address.js');
-    vi.mocked(requireAuth).mockResolvedValue({ token: 'tok', cookieString: 'token=tok', userAgent: 'ua' });
-    vi.mocked(getActiveAddress).mockReturnValue(null);
-
-    const program = await buildProgram();
-    await program.parseAsync(['node', 'mt', 'waimai', 'cart', 'add', '1001', '--restaurant', 'rest-123']);
-
-    const allOutput = capturedStdout + capturedStderr;
-    expect(allOutput).toContain('No active address');
-    expect(process.exitCode).toBe(1);
   });
 
   it('cart view renders table with items and totals', async () => {

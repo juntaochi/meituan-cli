@@ -1,8 +1,25 @@
 // NEVER call real order endpoints in tests -- orders charge real money
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import nock from 'nock';
 import got from 'got';
 import { MEITUAN_BASE_URL } from '../client/endpoints.js';
+
+// Mock config module to provide deviceId (needed by cart service)
+vi.mock('../config/config.js', () => {
+  const store: Record<string, unknown> = {
+    deviceId: 'test-device-id',
+  };
+  return {
+    config: {
+      get: vi.fn(function (key: string) {
+        return store[key];
+      }),
+      set: vi.fn(function (key: string, val: unknown) {
+        store[key] = val;
+      }),
+    },
+  };
+});
 
 const testClient = got.extend({ prefixUrl: MEITUAN_BASE_URL });
 
@@ -33,7 +50,7 @@ describe('placeOrder', () => {
     const { placeOrder } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/order/create', {
+      .post('/openh5/order/create', {
         restaurantId: '123',
         addressId: 'addr-1',
       })
@@ -53,7 +70,7 @@ describe('placeOrder', () => {
     const { placeOrder } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/order/create', {
+      .post('/openh5/order/create', {
         restaurantId: '123',
         addressId: 'addr-1',
       })
@@ -68,7 +85,7 @@ describe('placeOrder', () => {
     const { placeOrder } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/order/create', {
+      .post('/openh5/order/create', {
         restaurantId: '123',
         addressId: 'addr-1',
       })
@@ -89,12 +106,13 @@ describe('getOrderStatus', () => {
     nock.cleanAll();
   });
 
-  it('sends GET with orderId and returns OrderStatus', async () => {
+  it('sends POST with form-encoded body and returns OrderStatus', async () => {
     const { getOrderStatus } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/status')
-      .query({ orderId: 'ORD-001' })
+      .post('/openh5/order/manager/v3/myuncompleteorder', (body: Record<string, string>) => {
+        return 'optimus_code' in body && 'uuid' in body;
+      })
       .reply(200, { code: 0, data: ORDER_STATUS });
 
     const result = await getOrderStatus(testClient, 'ORD-001');
@@ -108,8 +126,9 @@ describe('getOrderStatus', () => {
     const { getOrderStatus } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/status')
-      .query({ orderId: 'ORD-001' })
+      .post('/openh5/order/manager/v3/myuncompleteorder', (body: Record<string, string>) => {
+        return 'optimus_code' in body && 'uuid' in body;
+      })
       .reply(200, { code: 0 });
 
     const result = await getOrderStatus(testClient, 'ORD-001');
@@ -122,8 +141,9 @@ describe('getOrderStatus', () => {
     const { getOrderStatus } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/status')
-      .query({ orderId: 'ORD-001' })
+      .post('/openh5/order/manager/v3/myuncompleteorder', (body: Record<string, string>) => {
+        return 'optimus_code' in body && 'uuid' in body;
+      })
       .reply(200, { code: 5002, msg: '查询失败' });
 
     await expect(
@@ -144,14 +164,6 @@ const ORDER_HISTORY = {
   createdAt: '2026-03-16T10:00:00Z',
 };
 
-const EMPTY_CART = { items: [], subtotal: 0, deliveryFee: 0, total: 0 };
-const CART_WITH_ITEM = {
-  items: [{ itemId: '1001', name: '宫保鸡丁盖饭', qty: 2, unitPrice: 18 }],
-  subtotal: 36,
-  deliveryFee: 5,
-  total: 41,
-};
-
 describe('getOrderHistory', () => {
   beforeEach(() => {
     nock.cleanAll();
@@ -165,7 +177,7 @@ describe('getOrderHistory', () => {
     const { getOrderHistory } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 0, data: ORDER_HISTORY });
 
@@ -182,7 +194,7 @@ describe('getOrderHistory', () => {
     const { getOrderHistory } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 4001, msg: '订单不存在' });
 
@@ -195,7 +207,7 @@ describe('getOrderHistory', () => {
     const { getOrderHistory } = await import('./order.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 0 });
 
@@ -206,37 +218,54 @@ describe('getOrderHistory', () => {
 });
 
 describe('reorderFromHistory', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     nock.cleanAll();
+    // Reset cart state between tests
+    const { _resetCartState } = await import('./cart.js');
+    _resetCartState();
   });
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  it('clears cart, adds each item, returns all in added array', async () => {
+  it('clears cart, adds each item via calculateprice, returns all in added array', async () => {
     const { reorderFromHistory } = await import('./order.js');
 
     // getOrderHistory GET
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 0, data: ORDER_HISTORY });
 
-    // clearCart POST
-    nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/clear', { restaurantId: '123' })
-      .reply(200, { code: 0, data: EMPTY_CART });
+    // clearCart is local-only now (no API call)
 
-    // addToCart for item 1001
+    // addToCart for item 1001 calls calculateprice
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1001', qty: 2, addressId: 'addr-1' })
-      .reply(200, { code: 0, data: CART_WITH_ITEM });
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 36,
+          cart_info: [{ product_list: [{ spu_id: 1001, sku_id: 1001, name: '宫保鸡丁盖饭', origin_price: 18, count: 2 }] }],
+        },
+      });
 
-    // addToCart for item 1002
+    // addToCart for item 1002 calls calculateprice
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1002', qty: 1, addressId: 'addr-1' })
-      .reply(200, { code: 0, data: CART_WITH_ITEM });
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 52,
+          cart_info: [{
+            product_list: [
+              { spu_id: 1001, sku_id: 1001, name: '宫保鸡丁盖饭', origin_price: 18, count: 2 },
+              { spu_id: 1002, sku_id: 1002, name: '鱼香肉丝盖饭', origin_price: 16, count: 1 },
+            ],
+          }],
+        },
+      });
 
     const result = await reorderFromHistory(testClient, 'ORD-001', '123', 'addr-1');
 
@@ -252,23 +281,24 @@ describe('reorderFromHistory', () => {
 
     // getOrderHistory GET
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 0, data: ORDER_HISTORY });
 
-    // clearCart POST
-    nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/clear', { restaurantId: '123' })
-      .reply(200, { code: 0, data: EMPTY_CART });
-
     // addToCart for item 1001 - succeeds
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1001', qty: 2, addressId: 'addr-1' })
-      .reply(200, { code: 0, data: CART_WITH_ITEM });
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
+      .reply(200, {
+        code: 0,
+        data: {
+          total_price: 36,
+          cart_info: [{ product_list: [{ spu_id: 1001, sku_id: 1001, name: '宫保鸡丁盖饭', origin_price: 18, count: 2 }] }],
+        },
+      });
 
-    // addToCart for item 1002 - fails (item unavailable)
+    // addToCart for item 1002 - fails (API returns error)
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1002', qty: 1, addressId: 'addr-1' })
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
       .reply(200, { code: 5010, msg: '商品已下架' });
 
     const result = await reorderFromHistory(testClient, 'ORD-001', '123', 'addr-1');
@@ -285,23 +315,18 @@ describe('reorderFromHistory', () => {
 
     // getOrderHistory GET
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/order/detail')
+      .get('/openh5/order/detail')
       .query({ orderId: 'ORD-001' })
       .reply(200, { code: 0, data: ORDER_HISTORY });
 
-    // clearCart POST
-    nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/clear', { restaurantId: '123' })
-      .reply(200, { code: 0, data: EMPTY_CART });
-
     // addToCart for item 1001 - fails
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1001', qty: 2, addressId: 'addr-1' })
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
       .reply(200, { code: 5010, msg: '商品已下架' });
 
     // addToCart for item 1002 - fails
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/cart/add', { restaurantId: '123', itemId: '1002', qty: 1, addressId: 'addr-1' })
+      .post(/openh5\/v6\/shoppingcart\/wm\/calculateprice/)
       .reply(200, { code: 5010, msg: '商品已下架' });
 
     const result = await reorderFromHistory(testClient, 'ORD-001', '123', 'addr-1');
