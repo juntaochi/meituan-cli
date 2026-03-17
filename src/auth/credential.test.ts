@@ -52,4 +52,35 @@ describe('credential', () => {
     const { deleteToken } = await import('./credential.js');
     expect(() => deleteToken()).not.toThrow();
   });
+
+  it('saveCookie() then loadCookie() returns the stored cookie', async () => {
+    const { saveCookie, loadCookie } = await import('./credential.js');
+    saveCookie('token=abc; userId=123; uuid=test-uuid');
+    expect(loadCookie()).toBe('token=abc; userId=123; uuid=test-uuid');
+  });
+
+  it('loadCookie() returns null when no cookie stored in keyring', async () => {
+    const { loadCookie } = await import('./credential.js');
+    expect(loadCookie()).toBeNull();
+  });
+
+  it('deleteCookie() removes the stored cookie', async () => {
+    const { saveCookie, loadCookie, deleteCookie } = await import('./credential.js');
+    saveCookie('token=abc; userId=123');
+    deleteCookie();
+    expect(loadCookie()).toBeNull();
+  });
+
+  it('deleteCookie() does not throw when no cookie exists', async () => {
+    const { deleteCookie } = await import('./credential.js');
+    expect(() => deleteCookie()).not.toThrow();
+  });
+
+  it('cookie and token are stored independently (separate keyring accounts)', async () => {
+    const { saveToken, loadToken, saveCookie, loadCookie } = await import('./credential.js');
+    saveToken('my-token');
+    saveCookie('token=other; userId=456');
+    expect(loadToken()).toBe('my-token');
+    expect(loadCookie()).toBe('token=other; userId=456');
+  });
 });

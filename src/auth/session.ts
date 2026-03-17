@@ -1,4 +1,4 @@
-import { loadToken } from './credential.js';
+import { loadToken, loadCookie } from './credential.js';
 import { AuthError } from '../types/index.js';
 import type { Session } from '../types/index.js';
 
@@ -9,13 +9,14 @@ export async function requireAuth(): Promise<Session> {
   if (!token) {
     throw new AuthError('Not logged in. Run: mt auth login');
   }
-  return buildSession(token);
+  const cookieOverride = loadCookie();
+  return buildSession(token, cookieOverride);
 }
 
-function buildSession(token: string): Session {
+function buildSession(token: string, cookieOverride?: string | null): Session {
   return {
     token,
-    cookieString: `token=${token}`,
+    cookieString: cookieOverride ?? `token=${token}`,
     userAgent: DEFAULT_USER_AGENT,
   };
 }
