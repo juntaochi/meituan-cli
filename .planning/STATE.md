@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-03-17)
 Phase: 2 of 5 (Restaurant Discovery)
 Plan: 2 of 4 completed in current phase
 Status: In progress
-Last activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
+Last activity: 2026-03-17 - Completed quick task 260317-oe1: Support full cookie string in auth system
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -113,6 +113,10 @@ Recent decisions affecting current work:
 - [Phase 05-agent-polish]: couponApply endpoint path 'waimai/coupon/apply' is LOW confidence placeholder — one-line replacement when live interception confirms real path
 - [Phase quick-oe1]: Full cookie string stored in separate keyring account ('meituan-cookie') independent of token account ('meituan-session')
 - [Phase quick-oe1]: CLI login uses optional --token and --cookie with mutual exclusivity enforced in action handler (not Commander validation), consistent error format
+- [Phase quick-rc9]: menuCategories uses openapi/v1/poi/food (food_spu_tags categorized) not openh5/v2/poi/food/collect (flat recommended)
+- [Phase quick-rc9]: cartRemove/cartClear removed — research confirmed nonexistent; all cart ops go through calculateprice
+- [Phase quick-rc9]: getOrderStatus switched from GET to POST with form-encoded body (optimus_code, uuid) matching RESEARCH.md Section 9
+- [Phase quick-rc9]: getRestaurantMenu returns real category names from tag.name (e.g. 招牌菜, 配菜) instead of raw tag IDs
 
 ### Pending Todos
 
@@ -123,8 +127,15 @@ None yet.
 - [Phase 1]: mtgsig implementation is the critical path risk — requires live traffic interception (mitmproxy/Charles) to determine exact H5guard.js inputs and version. Plan for 1-3 days of reverse engineering before any CLI commands function.
 - [Phase 4]: Order placement may require additional CSRF-equivalent tokens beyond mtgsig — needs interception of a real checkout flow before Phase 4 planning begins.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260317-oe1 | Support full cookie string in auth system | 2026-03-17 | 9761380 | [260317-oe1-support-full-cookie-string-in-auth-syste](./quick/260317-oe1-support-full-cookie-string-in-auth-syste/) |
+| 260317-rc9 | Wire real Meituan API params for all services | 2026-03-17 | 419788e | [260317-rc9-wire-real-meituan-api-params-for-search-](./quick/260317-rc9-wire-real-meituan-api-params-for-search-/) |
+
 ## Session Continuity
 
-Last session: 2026-03-17T09:41:56.150Z
-Stopped at: Completed quick/260317-oe1-PLAN.md
+Last session: 2026-03-17T12:57:43Z
+Stopped at: Completed quick/260317-rc9-PLAN.md
 Resume file: None
