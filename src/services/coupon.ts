@@ -1,7 +1,7 @@
 import { endpoints } from '../client/endpoints.js';
 import { CouponResponseSchema } from '../client/types.js';
 import type { CouponResult } from '../client/types.js';
-import type { createHttpClient } from '../client/http.js';
+import type { ApiClient } from '../client/api-client.js';
 
 export type { CouponResult };
 
@@ -11,14 +11,15 @@ export interface CouponApplyParams {
 }
 
 export async function applyCoupon(
-  client: ReturnType<typeof createHttpClient>,
+  client: ApiClient,
   params: CouponApplyParams
 ): Promise<CouponResult> {
   const raw = await client.post(endpoints.couponApply, {
-    json: {
+    body: JSON.stringify({
       couponCode: params.couponCode,
       restaurantId: params.restaurantId,
-    },
+    }),
+    headers: { 'content-type': 'application/json' },
   }).json();
   const parsed = CouponResponseSchema.parse(raw);
   if (parsed.code !== 0) {

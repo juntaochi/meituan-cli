@@ -5,7 +5,7 @@ import type { Session } from '../types/index.js';
 import { AuthError } from '../types/index.js';
 import type { Signer } from '../signing/signer.js';
 import { config } from '../config/config.js';
-import { MEITUAN_BASE_URL } from './endpoints.js';
+import { MEITUAN_BASE_URL, commonQueryParams } from './endpoints.js';
 import { SESSION_EXPIRED_CODES } from './types.js';
 
 function randomDelay(): Promise<void> {
@@ -23,6 +23,16 @@ export function createHttpClient(session: Session, signer: Signer) {
     options.headers['cookie'] = session.cookieString;
     options.headers['user-agent'] = session.userAgent;
 
+    // Append common Meituan query params to every request
+    if (options.url?.searchParams) {
+      const common = commonQueryParams();
+      for (const [k, v] of Object.entries(common)) {
+        if (!options.url.searchParams.has(k)) {
+          options.url.searchParams.set(k, v);
+        }
+      }
+    }
+
     // AUTH-02: mtgsig signing (stub returns '' in Phase 1)
     const urlPath = options.url?.pathname ?? '';
     const params: Record<string, string> = {};
@@ -33,7 +43,8 @@ export function createHttpClient(session: Session, signer: Signer) {
     }
     const sig = await signer.sign(urlPath, params);
     if (sig) {
-      options.headers['mtgsig'] = sig;
+      // mtgsig is a query parameter, not a header
+      options.url?.searchParams.set('mtgsig', sig);
     }
   };
 
@@ -42,7 +53,7 @@ export function createHttpClient(session: Session, signer: Signer) {
     try {
       const body = typeof response.body === 'string' ? JSON.parse(response.body) : response.body;
       if (body && typeof body === 'object' && 'code' in body) {
-        const code = (body as { code: number }).code;
+        const code = Number((body as { code: number | string }).code);
         if ((SESSION_EXPIRED_CODES as readonly number[]).includes(code)) {
           throw new AuthError(`Session expired (code: ${code}). Run: mt auth login`);
         }
@@ -65,6 +76,6 @@ export function createHttpClient(session: Session, signer: Signer) {
       afterResponse: [detectSessionExpiry],
     },
     timeout: { request: 15_000 },
-    retry: { limit: 2, methods: ['GET'] },
+    retry: { limit: 2, methods: ['GET', 'POST'] },
   });
 }

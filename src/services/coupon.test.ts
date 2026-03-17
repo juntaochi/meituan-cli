@@ -22,7 +22,7 @@ describe('applyCoupon', () => {
     const { applyCoupon } = await import('./coupon.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/coupon/apply', {
+      .post('/openh5/coupon/apply', {
         couponCode: 'SAVE10',
         restaurantId: '123',
       })
@@ -43,7 +43,7 @@ describe('applyCoupon', () => {
     const { applyCoupon } = await import('./coupon.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/coupon/apply', {
+      .post('/openh5/coupon/apply', {
         couponCode: 'EXPIRED',
         restaurantId: '123',
       })
@@ -58,7 +58,7 @@ describe('applyCoupon', () => {
     const { applyCoupon } = await import('./coupon.js');
 
     nock(MEITUAN_BASE_URL)
-      .post('/waimai/coupon/apply', {
+      .post('/openh5/coupon/apply', {
         couponCode: 'SAVE10',
         restaurantId: '123',
       })

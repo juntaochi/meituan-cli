@@ -1,5 +1,5 @@
 {
-  "name": "mt-cli",
+  "name": "meituan-cli",
   "version": "0.1.0",
   "type": "module",
   "bin": {
@@ -26,6 +26,7 @@
     "got": "^14.6.6",
     "http-cookie-agent": "^7.0.3",
     "ora": "^9.3.0",
+    "playwright": "^1.58.2",
     "tough-cookie": "^6.0.1",
     "zod": "^4.3.6"
   },

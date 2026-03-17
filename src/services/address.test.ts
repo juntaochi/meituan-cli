@@ -11,6 +11,7 @@ vi.mock('../config/config.js', () => {
     activeAddressLat: 0,
     activeAddressLng: 0,
     activeAddressCityId: 0,
+    deviceId: 'test-device-id',
   };
   return {
     config: {
@@ -41,12 +42,12 @@ describe('fetchAddresses', () => {
     const { fetchAddresses } = await import('./address.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/address/list')
+      .post('/openh5/address/list')
       .reply(200, {
         code: 0,
         data: {
           list: [
-            { id: '1', address: '测试地址', latitude: 39.9, longitude: 116.4 },
+            { addressId: 1, poi: '测试地址', address: '详细地址', lat: 39900000, lng: 116400000 },
           ],
         },
       });
@@ -55,7 +56,7 @@ describe('fetchAddresses', () => {
     expect(addresses).toHaveLength(1);
     const first = addresses[0];
     expect(first?.id).toBe('1');
-    expect(first?.address).toBe('测试地址');
+    expect(first?.address).toBe('详细地址');
     expect(first?.latitude).toBe(39.9);
     expect(first?.longitude).toBe(116.4);
   });
@@ -64,7 +65,7 @@ describe('fetchAddresses', () => {
     const { fetchAddresses } = await import('./address.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/address/list')
+      .post('/openh5/address/list')
       .reply(200, { code: 1001, msg: '请先登录' });
 
     await expect(fetchAddresses(testClient)).rejects.toThrow('请先登录');
@@ -74,7 +75,7 @@ describe('fetchAddresses', () => {
     const { fetchAddresses } = await import('./address.js');
 
     nock(MEITUAN_BASE_URL)
-      .get('/waimai/address/list')
+      .post('/openh5/address/list')
       .reply(200, { code: 0 });
 
     const addresses = await fetchAddresses(testClient);
@@ -98,7 +99,10 @@ describe('setActiveAddress', () => {
       latitude: 39.9,
       longitude: 116.4,
       cityId: 1,
-    };
+      name: undefined,
+      phone: undefined,
+      isDefault: undefined,
+    } as const;
 
     setActiveAddress(address);
 

@@ -1,7 +1,6 @@
 import { Command } from '@commander-js/extra-typings';
 import { requireAuth } from '../auth/session.js';
-import { createHttpClient } from '../client/http.js';
-import { StubSigner } from '../signing/stub.js';
+import { createBrowserClient } from '../client/browser-http.js';
 import { fetchAddresses, setActiveAddress, getActiveAddress } from '../services/address.js';
 import { searchRestaurants, getRestaurantDetail } from '../services/restaurant.js';
 import type { SearchParams, Restaurant } from '../services/restaurant.js';
@@ -40,7 +39,7 @@ function buildAddressCommand(): Command {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const addresses = await fetchAddresses(client);
         if (globalOpts.json) {
           format(addresses, { json: true });
@@ -67,7 +66,7 @@ function buildAddressCommand(): Command {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const addresses = await fetchAddresses(client);
         const lowerLabel = label.toLowerCase();
         const match = addresses.find(a =>
@@ -99,10 +98,8 @@ function buildSearchCommand(): Command<any, any, any> {
   return new Command('search')
     .argument('<keyword>', 'Search keyword (e.g., "火锅", "pizza")')
     .description('Search nearby restaurants by keyword')
-    .option('--sort <order>', 'Sort results: rating, price, delivery_time')
-    .option('--min-rating <n>', 'Minimum restaurant rating', parseFloat)
-    .option('--max-delivery-fee <n>', 'Maximum delivery fee in yuan', parseFloat)
-    .option('--page <n>', 'Page number (default: 1)', parseInt)
+    .option('--sort <order>', 'Sort type: 0=default')
+    .option('--page <n>', 'Page index (default: 0)', parseInt)
     .option('--limit <n>', 'Results per page (default: 20)', parseInt)
     .option('--all', 'Fetch all pages sequentially (slow, respects rate limiting)')
     .action(async (keyword, opts, cmd) => {
@@ -114,23 +111,20 @@ function buildSearchCommand(): Command<any, any, any> {
           return;
         }
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
 
         const baseParams: SearchParams = {
           keyword,
           lat: activeAddr.lat,
           lng: activeAddr.lng,
-          cityId: activeAddr.cityId,
           page: opts.page,
           limit: opts.limit,
-          sort: opts.sort as SearchParams['sort'],
-          minRating: opts.minRating,
-          maxDeliveryFee: opts.maxDeliveryFee,
+          sort: opts.sort != null ? parseInt(opts.sort, 10) : undefined,
         };
 
         let allResults: Restaurant[] = [];
         if (opts.all) {
-          let page = 1;
+          let page = 0;
           const limit = opts.limit ?? 20;
           while (true) {
             const results = await searchRestaurants(client, { ...baseParams, page, limit });
@@ -149,13 +143,13 @@ function buildSearchCommand(): Command<any, any, any> {
             process.stderr.write('No restaurants found.\n');
             return;
           }
-          const headers = ['Name', 'Rating', 'Delivery Fee', 'Min Order', 'ETA (min)'];
+          const headers = ['Name', 'Rating', 'Distance', 'Delivery', 'Sales'];
           const rows = allResults.map(r => [
             r.name,
             r.rating?.toFixed(1) ?? '-',
-            r.deliveryFee != null ? `¥${r.deliveryFee}` : '-',
-            r.minOrderAmount != null ? `¥${r.minOrderAmount}` : '-',
-            r.deliveryTime?.toString() ?? '-',
+            r.distance != null ? String(r.distance) : '-',
+            r.shippingFee ?? '-',
+            r.monthSales ?? '-',
           ]);
           process.stdout.write(renderTable(headers, rows) + '\n');
         }
@@ -174,7 +168,7 @@ function buildDetailCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const restaurant = await getRestaurantDetail(client, id);
 
         if (globalOpts.json) {
@@ -215,7 +209,7 @@ function buildCompareCommand(): Command<any, any, any> {
         }
 
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
 
         const results = await Promise.allSettled(
           ids.map(id => getRestaurantDetail(client, id))
@@ -264,17 +258,29 @@ function buildMenuCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const categories = await getRestaurantMenu(client, restaurantId);
 
         if (globalOpts.json) {
-          format({ categories }, { json: true });
+          // For JSON output, return flat items from all groups
+          const allItems = categories.flatMap(c => c.items);
+          format({ items: allItems }, { json: true });
         } else {
           if (categories.length === 0) {
-            process.stderr.write('No menu categories found -- check endpoint configuration.\n');
+            process.stderr.write('No menu items found -- check endpoint configuration.\n');
             return;
           }
-          process.stdout.write(renderMenu(categories) + '\n');
+          // Map to the renderMenu format (id, name, price, description)
+          const displayCategories = categories.map(cat => ({
+            name: cat.name,
+            items: cat.items.map(item => ({
+              id: item.id,
+              name: item.name,
+              price: item.min_price,
+              description: item.description ?? item.unit ?? '-',
+            })),
+          }));
+          process.stdout.write(renderMenu(displayCategories) + '\n');
         }
       } catch (err) {
         formatError(err instanceof Error ? err.message : String(err), { json: globalOpts.json });
@@ -294,25 +300,29 @@ function buildCartCommand(): Command {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function buildCartAddCommand(): Command<any, any, any> {
   return new Command('add')
-    .argument('<item-id>', 'Menu item ID (from mt waimai menu)')
-    .requiredOption('--restaurant <id>', 'Restaurant ID')
+    .argument('<spu-id>', 'Menu item SPU ID (from mt waimai menu)')
+    .requiredOption('--restaurant <id>', 'Restaurant poi_id_str')
+    .requiredOption('--sku <id>', 'SKU ID for the item')
+    .requiredOption('--name <name>', 'Item name')
+    .requiredOption('--price <n>', 'Item unit price', parseFloat)
     .option('--qty <n>', 'Quantity (default: 1)', parseInt)
+    .option('--spec <spec>', 'Item spec string')
+    .option('--tag <tag>', 'Item tag')
     .description('Add item to cart')
-    .action(async (itemId, opts, cmd) => {
+    .action(async (spuId, opts, cmd) => {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
-        const activeAddr = getActiveAddress();
-        if (!activeAddr) {
-          formatError('No active address set. Run: mt waimai address list, then: mt waimai address set <label>', { json: globalOpts.json });
-          return;
-        }
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const cartResult = await addToCart(client, {
-          restaurantId: opts.restaurant,
-          itemId,
-          qty: opts.qty ?? 1,
-          addressId: activeAddr.id,
+          poiIdStr: opts.restaurant,
+          spuId: parseInt(spuId, 10),
+          skuId: parseInt(opts.sku, 10),
+          name: opts.name,
+          price: opts.price,
+          count: opts.qty ?? 1,
+          spec: opts.spec,
+          tag: opts.tag,
         });
 
         if (globalOpts.json) {
@@ -335,7 +345,7 @@ function buildCartViewCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const cartResult = await getCart(client, opts.restaurant);
 
         if (globalOpts.json) {
@@ -359,7 +369,7 @@ function buildCartRemoveCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const cartResult = await removeFromCart(client, opts.restaurant, itemId);
 
         if (globalOpts.json) {
@@ -382,7 +392,7 @@ function buildCartClearCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const cartResult = await clearCart(client, opts.restaurant);
 
         if (globalOpts.json) {
@@ -425,7 +435,7 @@ function buildOrderPlaceCommand(): Command<any, any, any> {
         }
 
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
 
         // Guard 2: non-empty cart
         const cart = await getCart(client, opts.restaurant);
@@ -500,7 +510,7 @@ function buildOrderStatusCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const status = await getOrderStatus(client, orderId);
 
         if (globalOpts.json) {
@@ -540,7 +550,7 @@ function buildCouponApplyCommand(): Command<any, any, any> {
       const globalOpts = cmd.optsWithGlobals() as GlobalOpts;
       try {
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const result = await applyCoupon(client, {
           couponCode: code,
           restaurantId: opts.restaurant,
@@ -589,7 +599,7 @@ function buildReorderCommand(): Command<any, any, any> {
         }
 
         const session = await requireAuth();
-        const client = createHttpClient(session, new StubSigner());
+        const client = createBrowserClient(session);
         const result = await reorderFromHistory(client, orderId, opts.restaurant, activeAddr.id);
 
         if (globalOpts.json) {

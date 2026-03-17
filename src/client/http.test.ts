@@ -43,8 +43,8 @@ describe('createHttpClient', () => {
     const { createHttpClient } = await import('./http.js');
     const client = createHttpClient(mockSession, mockSigner);
 
-    const scope = nock('https://h5.waimai.meituan.com')
-      .get('/api/test')
+    const scope = nock('https://i.waimai.meituan.com')
+      .get(/\/api\/test/)
       .reply(function () {
         const cookieHeader = this.req.headers['cookie'];
         if (cookieHeader === mockSession.cookieString) {
@@ -62,8 +62,8 @@ describe('createHttpClient', () => {
     const { createHttpClient } = await import('./http.js');
     const client = createHttpClient(mockSession, mockSigner);
 
-    const scope = nock('https://h5.waimai.meituan.com')
-      .get('/api/test-ua')
+    const scope = nock('https://i.waimai.meituan.com')
+      .get(/\/api\/test-ua/)
       .reply(function () {
         const ua = this.req.headers['user-agent'];
         if (ua === mockSession.userAgent) {
@@ -81,8 +81,8 @@ describe('createHttpClient', () => {
     const { createHttpClient } = await import('./http.js');
     const client = createHttpClient(mockSession, mockSigner);
 
-    nock('https://h5.waimai.meituan.com')
-      .get('/api/timing')
+    nock('https://i.waimai.meituan.com')
+      .get(/\/api\/timing/)
       .reply(200, { code: 0, data: null });
 
     const start = Date.now();
@@ -96,8 +96,8 @@ describe('createHttpClient', () => {
     const { createHttpClient } = await import('./http.js');
     const client = createHttpClient(mockSession, mockSigner);
 
-    nock('https://h5.waimai.meituan.com')
-      .get('/api/success')
+    nock('https://i.waimai.meituan.com')
+      .get(/\/api\/success/)
       .reply(200, { code: 0, data: { result: 'all good' } });
 
     const response = await client.get('api/success').json<{ code: number; data: { result: string } }>();
@@ -105,24 +105,16 @@ describe('createHttpClient', () => {
     expect(response.data.result).toBe('all good');
   });
 
-  it('afterResponse hook throws AuthError when response body contains session-expired code 1', async () => {
+  it('afterResponse hook does NOT throw for code 1 (invalid params, not session expiry)', async () => {
     const { createHttpClient } = await import('./http.js');
-    const { AuthError } = await import('../types/index.js');
     const client = createHttpClient(mockSession, mockSigner);
 
-    nock('https://h5.waimai.meituan.com')
-      .get('/api/expired')
-      .times(3) // allow for retries
-      .reply(200, { code: 1, msg: 'session expired', data: null });
+    nock('https://i.waimai.meituan.com')
+      .get(/\/api\/invalid-params/)
+      .reply(200, { code: 1, msg: '通用参数不合法', data: null });
 
-    // got wraps errors thrown in afterResponse hooks in RequestError with cause = AuthError
-    await expect(
-      client.get('api/expired').json()
-    ).rejects.toSatisfy((err: unknown) => {
-      if (err instanceof AuthError) return true;
-      if (err instanceof Error && err.cause instanceof AuthError) return true;
-      return false;
-    });
+    const response = await client.get('api/invalid-params').json<{ code: number }>();
+    expect(response.code).toBe(1);
   }, 10000);
 
   it('afterResponse hook throws AuthError for SESSION_EXPIRED_CODES including 401', async () => {
@@ -131,8 +123,8 @@ describe('createHttpClient', () => {
     const client = createHttpClient(mockSession, mockSigner);
 
     // Disable retries for speed — error code 401 triggers expiry
-    nock('https://h5.waimai.meituan.com')
-      .get('/api/auth-fail')
+    nock('https://i.waimai.meituan.com')
+      .get(/\/api\/auth-fail/)
       .times(3)
       .reply(200, { code: 401, msg: 'unauthorized', data: null });
 
@@ -146,15 +138,15 @@ describe('createHttpClient', () => {
     });
   }, 10000);
 
-  it('MEITUAN_BASE_URL equals https://h5.waimai.meituan.com', async () => {
+  it('MEITUAN_BASE_URL equals https://i.waimai.meituan.com', async () => {
     const { MEITUAN_BASE_URL } = await import('./endpoints.js');
-    expect(MEITUAN_BASE_URL).toBe('https://h5.waimai.meituan.com');
+    expect(MEITUAN_BASE_URL).toBe('https://i.waimai.meituan.com');
   });
 
-  it('SESSION_EXPIRED_CODES contains 1, 401, and 10001', async () => {
+  it('SESSION_EXPIRED_CODES contains 401 and 10001 (code 1 is invalid params, not expiry)', async () => {
     const { SESSION_EXPIRED_CODES } = await import('./types.js');
-    expect(SESSION_EXPIRED_CODES).toContain(1);
     expect(SESSION_EXPIRED_CODES).toContain(401);
     expect(SESSION_EXPIRED_CODES).toContain(10001);
+    expect(SESSION_EXPIRED_CODES).not.toContain(1);
   });
 });

@@ -78,7 +78,7 @@ export const RestaurantListResponseSchema = z.object({
       string_data: z.string().optional(),
     }).passthrough()).optional(),
   }).optional(),
-  msg: z.string().optional(),
+  msg: z.string().nullish(),
 });
 
 export const RestaurantDetailResponseSchema = z.object({

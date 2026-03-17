@@ -2,14 +2,26 @@ import { endpoints } from '../client/endpoints.js';
 import { AddressListResponseSchema } from '../client/types.js';
 import type { MeituanAddress } from '../client/types.js';
 import { config } from '../config/config.js';
-import type { createHttpClient } from '../client/http.js';
+import type { ApiClient } from '../client/api-client.js';
 
 export type { MeituanAddress };
 
 export async function fetchAddresses(
-  client: ReturnType<typeof createHttpClient>
+  client: ApiClient
 ): Promise<MeituanAddress[]> {
-  const raw = await client.get(endpoints.addressList).json();
+  const uuid = config.get('deviceId');
+  const body = new URLSearchParams({
+    optimus_code: '10',
+    optimus_risk_level: '71',
+    wmUuidDeregistration: '0',
+    wmUserIdDeregistration: '0',
+    openh5_uuid: uuid,
+    uuid: uuid,
+  });
+  const raw = await client.post(endpoints.addressList, {
+    body: body.toString(),
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+  }).json();
   const parsed = AddressListResponseSchema.parse(raw);
   if (parsed.code !== 0) {
     throw new Error(`Address fetch failed: ${parsed.msg ?? String(parsed.code)}`);

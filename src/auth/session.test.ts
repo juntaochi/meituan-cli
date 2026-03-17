@@ -10,9 +10,10 @@ describe('requireAuth', () => {
     vi.resetModules();
   });
 
-  it('throws AuthError with "mt auth login" message when no token', async () => {
+  it('throws AuthError when no token and no cookie', async () => {
     const credModule = await import('./credential.js');
     vi.mocked(credModule.loadToken).mockReturnValue(null);
+    vi.mocked(credModule.loadCookie).mockReturnValue(null);
 
     const { requireAuth } = await import('./session.js');
     const { AuthError } = await import('../types/index.js');
@@ -69,14 +70,14 @@ describe('requireAuth', () => {
     expect(session.cookieString).toBe('token=fallback-token');
   });
 
-  it('throws AuthError when no token even if cookie is stored', async () => {
+  it('authenticates with cookie only when no token stored', async () => {
     const credModule = await import('./credential.js');
     vi.mocked(credModule.loadToken).mockReturnValue(null);
     vi.mocked(credModule.loadCookie).mockReturnValue('token=abc; userId=123');
 
     const { requireAuth } = await import('./session.js');
-    const { AuthError } = await import('../types/index.js');
-
-    await expect(requireAuth()).rejects.toThrow(AuthError);
+    const session = await requireAuth();
+    expect(session.token).toBe('abc');
+    expect(session.cookieString).toBe('token=abc; userId=123');
   });
 });
