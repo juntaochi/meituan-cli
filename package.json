@@ -27,6 +27,8 @@
     "http-cookie-agent": "^7.0.3",
     "ora": "^9.3.0",
     "playwright": "^1.58.2",
+    "playwright-extra": "^4.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
     "tough-cookie": "^6.0.1",
     "zod": "^4.3.6"
   },
