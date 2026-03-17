@@ -145,6 +145,71 @@ describe('auth commands', () => {
     expect(capturedStdout).toContain('Logged out');
   });
 
+  it('auth login --cookie stores cookie and outputs "Cookie saved"', async () => {
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'auth', 'login', '--cookie', 'token=abc; userId=123; uuid=test']);
+    expect(capturedStdout).toContain('Cookie saved');
+  });
+
+  it('auth login --cookie --json outputs JSON envelope with ok:true', async () => {
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'auth', 'login', '--cookie', 'token=abc; userId=123', '--json']);
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.ok).toBe(true);
+    expect(parsed.schema_version).toBe('1');
+  });
+
+  it('auth login with no options outputs error', async () => {
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'auth', 'login']);
+    expect(process.exitCode).toBe(1);
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('--token');
+    expect(allOutput).toContain('--cookie');
+  });
+
+  it('auth login --token and --cookie together outputs mutual exclusivity error', async () => {
+    const program = await buildProgram();
+    await program.parseAsync(['node', 'mt', 'auth', 'login', '--token', 'abc', '--cookie', 'x=y']);
+    expect(process.exitCode).toBe(1);
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('Cannot use both');
+  });
+
+  it('auth whoami after login --cookie shows authMode "cookie"', async () => {
+    // Login with cookie
+    const loginProgram = await buildProgram();
+    await loginProgram.parseAsync(['node', 'mt', 'auth', 'login', '--cookie', 'token=abc; userId=123; uuid=test-uuid']);
+    capturedStdout = '';
+
+    // whoami
+    const whoamiProgram = await buildProgram();
+    await whoamiProgram.parseAsync(['node', 'mt', 'auth', 'whoami']);
+    const parsed = JSON.parse(capturedStdout.trim());
+    expect(parsed.loggedIn).toBe(true);
+    expect(parsed.authMode).toBe('cookie');
+    expect(parsed.cookiePreview).toBeDefined();
+  });
+
+  it('auth logout after login --cookie clears cookie (whoami shows not logged in)', async () => {
+    // Login with cookie only (no token)
+    const loginProgram = await buildProgram();
+    await loginProgram.parseAsync(['node', 'mt', 'auth', 'login', '--cookie', 'token=abc; userId=123']);
+    capturedStdout = '';
+
+    // Logout
+    const logoutProgram = await buildProgram();
+    await logoutProgram.parseAsync(['node', 'mt', 'auth', 'logout']);
+    capturedStdout = '';
+
+    // Whoami should show not logged in
+    const whoamiProgram = await buildProgram();
+    await whoamiProgram.parseAsync(['node', 'mt', 'auth', 'whoami']);
+    expect(process.exitCode).toBe(1);
+    const allOutput = capturedStdout + capturedStderr;
+    expect(allOutput).toContain('Not logged in');
+  });
+
   it('mt --json auth whoami (global --json) outputs JSON envelope', async () => {
     // First login
     const loginProgram = await buildProgram();
