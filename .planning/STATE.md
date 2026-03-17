@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 05-02-PLAN.md
-last_updated: "2026-03-16T23:35:35.199Z"
+stopped_at: Completed quick/260317-oe1-PLAN.md
+last_updated: "2026-03-17T09:42:03.276Z"
 last_activity: 2026-03-17 — Completed Plan 02-02 (restaurant service — searchRestaurants + getRestaurantDetail)
 progress:
   total_phases: 5
@@ -111,6 +111,8 @@ Recent decisions affecting current work:
 - [Phase 05-agent-polish]: Address guard runs synchronously before requireAuth in reorder command — fail fast without network call, matching cart add and order place pattern
 - [Phase 05-agent-polish]: CouponResultSchema uses .passthrough() consistent with all other Phase 5 response schemas — forward compatible with unknown API fields
 - [Phase 05-agent-polish]: couponApply endpoint path 'waimai/coupon/apply' is LOW confidence placeholder — one-line replacement when live interception confirms real path
+- [Phase quick-oe1]: Full cookie string stored in separate keyring account ('meituan-cookie') independent of token account ('meituan-session')
+- [Phase quick-oe1]: CLI login uses optional --token and --cookie with mutual exclusivity enforced in action handler (not Commander validation), consistent error format
 
 ### Pending Todos
 
@@ -123,6 +125,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-16T23:35:35.197Z
-Stopped at: Completed 05-02-PLAN.md
+Last session: 2026-03-17T09:41:56.150Z
+Stopped at: Completed quick/260317-oe1-PLAN.md
 Resume file: None
