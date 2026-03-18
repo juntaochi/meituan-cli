@@ -4,3 +4,7 @@ dist/
 *.js.map
 .DS_Store
 coverage/
+.env*.local
+.playwright-mcp/
+tsx
+meituan-cli@*
